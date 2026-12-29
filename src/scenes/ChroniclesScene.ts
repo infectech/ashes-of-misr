@@ -1,8 +1,8 @@
 import { camera, image, vignette } from '../art/Finish'
 import Phaser from 'phaser'
-import { label } from '../art/Font'
+import { label, wrap } from '../art/Font'
 import { gold, bone } from '../config'
-import { levels, roman } from '../levels/levelData'
+import { levels, roman, nile } from '../levels/levelData'
 import { state } from '../state/GameState'
 import { hotkeys, motes } from './TitleScene'
 import { sound, score } from '../utils/AudioSynth'
@@ -22,12 +22,16 @@ export class ChroniclesScene extends Phaser.Scene {
     const panel = this.add.container(0, 0).setDepth(112)
     const render = () => {
       panel.removeAll(true)
-      panel.add(label(this, 160, 52, roman[i] + '   ' + levels[i].name, gold))
+      panel.add(label(this, 160, 40, i === 0 ? nile.title : roman[i] + '   ' + levels[i].name, gold))
       const lines = state.cleared.includes(i)
-        ? levels[i].lore.split('\n')
+        ? i === 0
+          ? wrap(levels[i].lore, 56)
+          : levels[i].lore.split('\n')
         : ['Complete this chapter to reveal its story.']
-      lines.forEach((l, j) => panel.add(label(this, 160, 86 + j * 14, l, bone)))
-      panel.add(label(this, 160, 132, `${i + 1} / 5`, gold))
+      lines.forEach((l, j) =>
+        panel.add(label(this, 160, lines.length > 3 ? 55 + j * 9 : 78 + j * 14, l, bone)),
+      )
+      panel.add(label(this, 160, 151, `${i + 1} / 5`, gold))
     }
     render()
     const turn = (d: number) => {
@@ -36,14 +40,14 @@ export class ChroniclesScene extends Phaser.Scene {
       sound('nav')
     }
     for (const d of [-1, 1]) {
-      label(this, 160 + d * 94, 52, d === 1 ? '>' : '<', gold)
+      label(this, 160 + d * 94, 40, d === 1 ? '>' : '<', gold)
       this.add
-        .zone(160 + d * 94, 55, 30, 22)
+        .zone(160 + d * 94, 43, 30, 22)
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', () => turn(d))
     }
     const back = () => this.scene.start('title')
-    label(this, 160, 155, '<   Back', gold)
+    label(this, 160, 166, '<   Back', gold)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', back)
     hotkeys(this, (k) => {

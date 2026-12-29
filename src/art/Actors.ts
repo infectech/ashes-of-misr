@@ -19,6 +19,7 @@ export const poses = [
   'finish',
   'hurt',
   'dead',
+  'crouch',
 ] as const
 export type Pose = (typeof poses)[number]
 export const actors = ['traveler', 'raider', 'spearman', 'champion', 'sorcerer'] as const
@@ -32,9 +33,9 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
     mage = kind === 'sorcerer',
     soldier = boss || kind === 'spearman',
     run = pose === 'stride',
-    low = pose === 'dash',
+    low = pose === 'dash' || pose === 'crouch',
     attack = ['cut', 'rise', 'finish', 'thrust'].includes(pose),
-    lean = pose === 'hurt' ? -5 : low ? 12 : attack ? 6 : 0
+    lean = pose === 'hurt' ? -5 : pose === 'crouch' ? 4 : low ? 12 : attack ? 6 : 0
   const base = boss ? 72 : hero ? 48 : 52,
     k = base / 50,
     bob = pose === 'breathe' || pose === 'step' ? 1 : 0
@@ -226,6 +227,9 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
     line(cream, l - 12, y + 2, l, y + 1)
     line(brass, l - 15, y + 2, l - 15, y - 3)
     line(bronze, l - 16, y + 2, l - 16, y - 3)
+  } else if (pose === 'crouch') {
+    line(bronze, 7, 26, 13, 23)
+    line(brass, 7, 27, 12, 24)
   } else if (pose === 'guard') {
     line(steel, 10, 21, 8, 51)
     line(cream, 11, 21, 9, 51)
@@ -260,6 +264,13 @@ export function makeActors(s: Phaser.Scene) {
         p.c.drawImage(f.source.image as HTMLImageElement, f.cutX, f.cutY, FW, FH, 0, 0, FW, FH)
       } else p = actor(kind, pose)
       p.save(s, key)
+      if (kind === 'traveler' && ['idle', 'breathe', 'crouch'].includes(pose)) {
+        const shade = new Pixels(FW, FH)
+        shade.paint(p, 0, 0)
+        shade.c.globalCompositeOperation = 'source-in'
+        shade.rect(0, 0, FW, FH, '#090f19')
+        shade.save(s, key + '-hidden')
+      }
       if (kind !== 'traveler') {
         const flash = new Pixels(FW, FH)
         flash.paint(p, 0, 0)

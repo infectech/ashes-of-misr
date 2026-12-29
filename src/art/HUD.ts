@@ -75,7 +75,7 @@ function bossBar(hp: number, max: number) {
   jewel(p, 136, 35, 6)
   return p
 }
-const actions = ['left', 'right', 'Space', 'KeyJ', 'KeyK', 'KeyC', 'KeyL', 'pause'] as const
+const actions = ['left', 'right', 'Space', 'KeyJ', 'KeyK', 'KeyC', 'KeyL', 'hide', 'pause'] as const
 type Action = (typeof actions)[number]
 export function control(a: Action) {
   const p = new Pixels(48, 48)
@@ -99,6 +99,14 @@ export function control(a: Action) {
         p.poly([x - d * 6, 14, x + d * 5, 24, x - d * 6, 35, x - d * 6, 30, x + d, 24, x - d * 6, 18], c)
       break
     }
+    case 'hide':
+      p.line(12, 19, 24, 26, c)
+      p.line(24, 26, 36, 19, c)
+      p.line(12, 20, 24, 27, c)
+      p.line(24, 27, 36, 20, c)
+      for (let i = 0; i < 5; i++)
+        p.line(14 + 5 * i, 22 + Math.min(i, 4 - i) * 3, 12 + 6 * i, 26 + Math.min(i, 4 - i) * 3, c)
+      break
     case 'pause':
       p.rect(17, 15, 4, 18, c)
       p.rect(27, 15, 4, 18, c)
@@ -126,11 +134,12 @@ export function control(a: Action) {
   return p
 }
 export class HUD {
+  pause: Phaser.GameObjects.Image
   health: Phaser.GameObjects.Image
   boss: Phaser.GameObjects.Image
   constructor(public s: GameScene) {
     control('pause').save(s, 'pause')
-    image(s, 305, 14, 'pause').setScrollFactor(0).setDepth(106).setScale(0.36)
+    this.pause = image(s, 305, 14, 'pause').setScrollFactor(0).setDepth(106).setScale(0.36)
     this.health = image(s, 4, 3, 'pause').setOrigin(0).setScrollFactor(0).setDepth(105)
     this.boss = image(s, 160, 5, 'pause').setOrigin(0.5, 0).setScrollFactor(0).setDepth(105)
   }
@@ -161,11 +170,12 @@ export class Touch {
       [266, 123],
     ]
     positions.forEach(([x, y], i) => {
-      const a = actions[i]
+      if (s.chapter === 0 && (i === 4 || i === 6)) return
+      const a = s.chapter === 0 && i === 3 ? 'hide' : actions[i]
       if (a === 'KeyL' && s.chapter < 2) return
       const key = 'pad-' + a
       if (!s.textures.exists(key)) control(a).save(s, key)
-      const button = image(s, x, y, key)
+      const button = image(s, s.chapter === 0 && i === 5 ? 264 : x, y, key)
         .setScrollFactor(0)
         .setDepth(123)
         .setScale(0.64)

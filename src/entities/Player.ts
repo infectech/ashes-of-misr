@@ -4,7 +4,17 @@ import { sound } from '../utils/AudioSynth'
 import type { Pose } from '../art/Actors'
 import type { GameScene } from '../scenes/GameScene'
 export type PlayerMode =
-  'Idle' | 'Run' | 'Jump' | 'Fall' | 'Slash' | 'StaffStrike' | 'Dash' | 'Parry' | 'Hurt' | 'Dead'
+  | 'Crouch'
+  | 'Idle'
+  | 'Run'
+  | 'Jump'
+  | 'Fall'
+  | 'Slash'
+  | 'StaffStrike'
+  | 'Dash'
+  | 'Parry'
+  | 'Hurt'
+  | 'Dead'
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body
   mode: PlayerMode = 'Idle'
@@ -36,13 +46,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     worldScene.add.existing(this)
     worldScene.physics.add.existing(this)
     this.setOrigin(0.5, 1).setSize(20, 42).setOffset(70, 54).setDepth(12)
-    this.keys = worldScene.input.keyboard!.addKeys('A,D,LEFT,RIGHT') as typeof this.keys
+    this.keys = worldScene.input.keyboard!.addKeys('A,D,LEFT,RIGHT,S,DOWN') as typeof this.keys
   }
   get right() {
     return this.keys.D.isDown || this.keys.RIGHT.isDown || this.worldScene.touch?.held('right') || false
   }
   get left() {
     return this.keys.A.isDown || this.keys.LEFT.isDown || this.worldScene.touch?.held('left') || false
+  }
+  get crouching() {
+    return (
+      this.worldScene.chapter === 0 &&
+      (this.keys.S.isDown || this.keys.DOWN.isDown || this.worldScene.touch?.held('hide'))
+    )
   }
   pose(pose: Pose) {
     this.setTexture('traveler-' + pose)
@@ -55,7 +71,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.struck = false
   }
   command(k: string) {
-    if (!this.hp) return
+    if (!this.hp || this.worldScene.nile?.busy) return
+    if (this.worldScene.chapter === 0 && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX', 'KeyL'].includes(k)) return
     if (['KeyW', 'ArrowUp', 'Space'].includes(k)) this.jumpBuffer = grace
     if (['KeyJ', 'KeyZ'].includes(k)) this.slashBuffer = 145
     if (this.lock > 0 || this.worldScene.freeze > 0) return
@@ -134,6 +151,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.setVelocityX(this.facing * 23)
         sound('slash', this.combo)
       } else {
+        if (this.crouching && on && b.velocity.y >= 0) {
+          this.setVelocityX(dir * 22)
+          this.mode = 'Crouch'
+          this.pose('crouch')
+          this.slashBuffer = 0
+          return
+        }
         this.setVelocityX(Phaser.Math.Linear(b.velocity.x, dir * speed, Math.min(1, dt * 0.018)))
         this.mode = b.velocity.y < 0 ? 'Jump' : !on ? 'Fall' : dir ? 'Run' : 'Idle'
         if (this.mode === 'Run' && this.steps <= 0) {

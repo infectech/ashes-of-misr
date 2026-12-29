@@ -18,8 +18,10 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | Arrows or W/S, Enter | Navigate and confirm; click menu items to select directly |
 | A/D or left/right | Move; push the well stone by walking against it |
 | W, up or Space | Jump |
-| J, Z or left mouse | Slash; tap again as the swing finishes to chain three hits |
-| K or X | Parry just before a strike lands |
+| S or Down (Chapter I) | Crouch and creep; stand still or crouch inside tall reeds to hide |
+| E or tap (Chapter I) | Inspect the woven chest in the barge channel |
+| J, Z or left mouse (Chapters II–V) | Slash; tap again as the swing finishes to chain three hits |
+| K or X (Chapters II–V) | Parry just before a strike lands |
 | Shift or C | Dash with brief invulnerability; gold pips recharge |
 | L | Staff pulse in chapters III–V; clears shadow seals and repels illusions |
 | Esc | Pause, resume or return from a menu |
@@ -28,6 +30,10 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | H on the title screen | Show controls |
 
 Desktop play requests fullscreen when you start or resume, falling back to a fitted canvas if the browser disallows it. Rotate touch devices to landscape to play. Turning back to portrait suspends gameplay and silences the mix until the game is visible again.
+
+## Chapter I — The Reed Basket
+
+Follow the Nile from the flooded bank through the barge channel and ruined aqueduct to the palace. The closed eye marks concealment. Hold the eye button on touchscreens to creep. A crimson beam and brass warning mark a spear target: dash away, take shelter behind a pillar or hide in papyrus. Falling in the water returns you to the most recent of three stone lanterns. The chest is optional. Reaching the palace steps records the Chronicle and unlocks Chapter II after the closing shot.
 
 ## Build and verify
 

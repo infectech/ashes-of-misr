@@ -45,31 +45,67 @@ export const court: Level = {
   ],
   lore: 'The court summoned its finest sorcerers.\nWhen the truth appeared, their illusion fell.\nThey bowed in faith despite the threats.',
 }
-export const levels: Level[] = [
-  {
-    name: 'The Reed Basket',
-    place: 'The Nile at Dawn',
-    sky: ['#19253b', '#477578', '#ffb96b'],
-    width: 915,
-    height: 180,
-    spawn: 139,
-    exit: 128,
-    floors: [
-      [0, 139, 192],
-      [220, 118, 66],
-      [311, 135, 172],
-      [510, 110, 65],
-      [602, 128, 99],
-      [736, 128, 179],
-    ],
-    gates: [],
-    enemies: [],
-    captions: [
-      [16, 'A basket drifted among the reeds.\nThe river carried a mother’s trust.'],
-      [136, 'Barges patrol the river.\nWait for the spears to pass.'],
-    ],
-    lore: 'A mother entrusted her child to the river.\nThe water carried him to the very house\nwhose ruler had ordered his death.',
+// The map uses design units: 1,600 world units = 3,200 native pixels.
+export const nile = {
+  checkpoints: [400, 900, 1350],
+  reeds: [100, 267, 451, 564, 795, 942, 1125, 1295, 1385],
+  cover: [500, 847, 1009, 1149, 1316],
+  patrols: [
+    [640, 155, 0],
+    [1050, 85, 1.7],
+    [1188, 98, 4.2],
+  ],
+  watches: [
+    [1028, 39],
+    [1214, 29],
+  ],
+  chest: {
+    x: 692,
+    name: 'Woven Pitch-Sealed Chest',
+    text: 'Tarred against the Nile’s chill, carrying a weight heavier than gold.',
   },
+  title: 'I. The Reed Basket',
+}
+export const river: Level = {
+  name: 'The Reed Basket',
+  place: 'The Nile at Dawn',
+  sky: ['#0a0d14', '#1a2430', '#3d4a52', '#9c7a4c'],
+  width: 1600,
+  height: 180,
+  spawn: 136,
+  exit: 92,
+  floors: [
+    [0, 136, 176],
+    [207, 119, 98],
+    [334, 135, 66],
+    [400, 135, 109],
+    [542, 119, 69],
+    [644, 133, 99],
+    [772, 123, 91],
+    [900, 125, 87],
+    [1006, 95, 64],
+    [1093, 113, 64],
+    [1180, 82, 53, true],
+    [1252, 105, 76],
+    [1350, 129, 99],
+    [1449, 123, 21],
+    [1470, 117, 21],
+    [1491, 111, 21],
+    [1512, 105, 21],
+    [1533, 99, 21],
+    [1554, 93, 46],
+  ],
+  enemies: [],
+  gates: [],
+  captions: [
+    [0, 'A decree carved in bronze left no cradle safe. So a mother entrusted her fear to the current.'],
+    [900, 'He searched every house for a threat, blind to the reeds brushing his own stone steps.'],
+    [1440, "The river delivered him straight into the enemy's hall—where no hand dared strike him."],
+  ],
+  lore: 'In the dark dawn of Misr, Pharaoh ruled through terror, ordering the death of every newborn son of Bani Israel. Guided by divine reassurance, a mother laid her infant in a sealed chest and surrendered him to the Nile. While guards patrolled the banks with torches, his sister followed silently through the reeds. By a paradox only Providence could author, the water carried the child directly to the palace of the tyrant—where mercy overcame fear, and he was spared under the very roof that sought his end.',
+}
+export const levels: Level[] = [
+  river,
   {
     name: 'The Exile',
     place: 'Canyons of Madyan',

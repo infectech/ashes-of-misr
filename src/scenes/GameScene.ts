@@ -1,9 +1,11 @@
+import { Nile } from './Nile'
+import { wrap } from '../art/Font'
 import { camera, image, vignette } from '../art/Finish'
 import { HUD, Touch } from '../art/HUD'
 import Phaser from 'phaser'
 import { Player } from '../entities/Player'
 import { Enemy } from '../entities/Enemy'
-import { levels, roman, type Level } from '../levels/levelData'
+import { levels, roman, nile, type Level } from '../levels/levelData'
 import { finish, state, start } from '../state/GameState'
 import { scenery, terrain, torch } from '../art/World'
 import { label } from '../art/Font'
@@ -22,6 +24,7 @@ export class GameScene extends Phaser.Scene {
   gates: Gate[] = []
   snakes: Snake[] = []
   weather!: Weather
+  nile?: Nile
   hud!: HUD
   touch?: Touch
   message?: Phaser.GameObjects.Container
@@ -40,7 +43,9 @@ export class GameScene extends Phaser.Scene {
   constructor() {
     super('game')
   }
-  create() {
+  create(data?: { splash?: boolean }) {
+    this.nile = undefined
+    if (data?.splash) this.cameras.main.fadeIn(310, 10, 13, 20)
     this.time.paused = false
     this.tweens.resumeAll()
     this.physics.resume()
@@ -56,10 +61,12 @@ export class GameScene extends Phaser.Scene {
     this.shown = this.clock = this.freeze = this.lastWind = 0
     this.paused = this.ended = this.victory = false
     this.message = this.menu = undefined
-    scenery(this, this.chapter)
+    if (this.chapter !== 0) scenery(this, this.chapter)
+    else if (state.checkpoint && !nile.checkpoints.includes(state.checkpoint))
+      start(0, state.checkpoint >= 602 ? 900 : state.checkpoint >= 311 ? 400 : 0)
     const checkpoint = l.floors.find(([x]) => x === state.checkpoint) ?? l.floors[0]
     this.hero = new Player(this, checkpoint[0] + (checkpoint[0] === 0 ? 42 : 13), checkpoint[1] - 1)
-    this.weather = new Weather(this)
+    if (this.chapter !== 0) this.weather = new Weather(this)
     const solids = this.physics.add.staticGroup()
     for (const [x, y, w, weak] of l.floors) {
       const height = weak || this.chapter === 2 ? 14 : l.height - y + 20
@@ -96,13 +103,6 @@ export class GameScene extends Phaser.Scene {
         torch(this, x + 20, y)
         if (w > 145) torch(this, x + w - 22, y)
       }
-      if (this.chapter === 0) {
-        for (let i = 0; i < 10; i++) {
-          const a = x + Math.floor(Math.random() * w)
-          this.add.rectangle(a, y - 6, 1, 14, 0x273c34)
-          this.add.rectangle(a, y - 14, 3, 6, 0x996040)
-        }
-      }
     }
     this.physics.add.collider(this.hero, solids)
     for (const [kind, x, y] of l.enemies) {
@@ -132,6 +132,7 @@ export class GameScene extends Phaser.Scene {
       matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
         ? new Touch(this)
         : undefined
+    if (this.chapter === 0) this.nile = new Nile(this)
     this.pauseIcon = this.add
       .zone(305, 13, 24, 22)
       .setScrollFactor(0)
@@ -147,6 +148,8 @@ export class GameScene extends Phaser.Scene {
         mute()
         return
       }
+      if (this.nile?.busy) return
+      if (k === 'KeyE') this.nile?.inspect()
       if (this.menu) {
         if (['ArrowUp', 'KeyW', 'ArrowDown', 'KeyS'].includes(k)) {
           this.selectButton(this.panelChoice + (['ArrowUp', 'KeyW'].includes(k) ? -1 : 1))
@@ -176,8 +179,8 @@ export class GameScene extends Phaser.Scene {
       this.hero.command(k)
     })
     while (this.shown < l.captions.length && l.captions[this.shown][0] < checkpoint[0]) this.shown++
-    this.caption(roman[this.chapter] + '   ' + l.name + '\n' + l.place, 1600)
-    sound('wind')
+    if (!data?.splash) this.caption(roman[this.chapter] + '   ' + l.name + '\n' + l.place, 1600)
+    if (!this.nile || this.hero.x < 1350) sound('wind', this.nile ? 0.55 : 1)
     this.drawHud()
   }
   restart() {
@@ -189,7 +192,7 @@ export class GameScene extends Phaser.Scene {
     else this.scene.restart()
   }
   pauseGame() {
-    if (this.ended) return
+    if (this.ended || this.nile?.busy) return
     this.touch?.reset()
     this.paused = !this.paused
     duck(this.paused)
@@ -198,11 +201,22 @@ export class GameScene extends Phaser.Scene {
       this.physics.pause()
       this.time.paused = true
       this.tweens.pauseAll()
-      this.panel('Paused', instructions, [
-        ['Resume', () => this.pauseGame()],
-        ['Restart chapter', () => this.restart()],
-        ['Title screen', () => this.scene.start('title')],
-      ])
+      this.panel(
+        'Paused',
+        this.nile
+          ? [
+              'A / D   MOVE     SPACE   JUMP',
+              'S / DOWN   HIDE IN PAPYRUS',
+              'SHIFT / C   DASH     E   INSPECT',
+              instructions[3],
+            ]
+          : instructions,
+        [
+          ['Resume', () => this.pauseGame()],
+          ['Restart chapter', () => this.restart()],
+          ['Title screen', () => this.scene.start('title')],
+        ],
+      )
     } else {
       this.menu?.destroy()
       this.menu = undefined
@@ -283,6 +297,20 @@ export class GameScene extends Phaser.Scene {
       this.message.destroy()
     }
     const c = (this.message = this.add.container(0, 0).setScrollFactor(0).setDepth(100).setAlpha(0))
+    if (this.nile) {
+      const lines = text.split('\n').flatMap((l) => wrap(l, this.touch ? 34 : 49))
+      const h = lines.length * 9 + 4,
+        center = this.touch ? 157 : 160
+      const width = this.touch ? 178 : 304
+      c.add(this.add.rectangle(center, 178 - h / 2, width, h, 0x0a0d14, 0.8))
+      lines.forEach((line, i) => {
+        const a = label(this, center, 180 - h + i * 9, line, i === 0 ? cream : bone)
+        a.setScale(Math.min(0.47, (width - 6) / a.width))
+        c.add(a)
+      })
+      this.tweens.add({ targets: c, alpha: 1, duration: 280, hold: duration, yoyo: true })
+      return
+    }
     const lines = text.split('\n')
     if (this.touch) c.y = -118
     c.add(this.add.rectangle(160, 163, 320, lines.length === 1 ? 16 : 28, 0x0b0910, 0.74))
@@ -404,7 +432,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.draw(this.hero, boss)
   }
   update(_: number, delta: number) {
-    if (this.paused || this.ended) return
+    if (this.paused || this.ended || this.nile?.busy) return
     const dt = Math.min(45, delta)
     if (this.freeze > 0) {
       this.freeze = Math.max(0, this.freeze - dt)
@@ -415,7 +443,11 @@ export class GameScene extends Phaser.Scene {
     const p = this.hero,
       l = this.level
     if (this.clock - this.lastWind > 6500) {
-      sound(this.chapter === 3 && Math.random() < 0.45 ? 'thunder' : 'wind')
+      if (!this.nile || p.x < 1350)
+        sound(
+          this.chapter === 3 && Math.random() < 0.45 ? 'thunder' : 'wind',
+          this.nile ? Math.min(0.6, (1350 - p.x) / 200) : 1,
+        )
       this.lastWind = this.clock
     }
     if (p.x < 6) p.setX(6)
@@ -428,7 +460,10 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.foes) if (e.active && !this.ended) e.tick(dt, this.clock)
     if (this.ended) return
     this.projectiles(dt)
-    this.weather.tick(this.clock)
+    if (this.nile) {
+      this.nile.tick(this.clock)
+      if (this.nile.busy) return
+    } else this.weather.tick(this.clock)
     this.drawHud()
     for (const { wall, glow } of this.gates)
       if (wall.active) {
@@ -447,13 +482,14 @@ export class GameScene extends Phaser.Scene {
         }
       }
     if (
-      this.shown < l.captions.length &&
+      this.shown < (this.nile ? 2 : l.captions.length) &&
       p.x >= l.captions[this.shown][0] &&
       this.clock > 1600 &&
-      (this.shown === 0 || this.clock > 4100)
+      (!!this.nile || this.shown === 0 || this.clock > 4100)
     ) {
-      this.caption(l.captions[this.shown++][1])
+      this.caption(l.captions[this.shown++][1], this.nile ? 4700 : 2950)
     }
+    if (this.nile) return
     if (!this.ended && this.chapter !== 4 && p.body.blocked.down) {
       const safe = l.floors.find(
         ([x, y, w, weak]) =>

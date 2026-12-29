@@ -29,7 +29,7 @@ export class Weather {
       a.fillStyle(0xe49855).fillRect(673, 64, 41, 2).fillRect(692, 43, 1, 18)
     }
     if (id === 2) torch(s, 698, 100, true)
-    if (id !== 3) {
+    if (id !== 3 && id !== 0) {
       const a = s.add
         .graphics()
         .setPosition(l.width - 19, l.exit)
@@ -70,25 +70,6 @@ export class Weather {
       const pushing = p.body.touching.right && p.x < this.block.x && p.right
       body.setVelocityX(pushing && this.block.x < 640 ? 36 : 0)
       if (this.block.x > 641) body.reset(641, 125)
-    }
-    if (id === 0) {
-      for (const [x0, h] of [
-        [125, 139],
-        [405, 135],
-        [658, 128],
-        [795, 128],
-      ]) {
-        const x = Math.round(x0 + 30 * Math.sin(t / 740 + x0)),
-          a = x - Math.round(cam.scrollX),
-          live = (t + x0 * 33) % 2800 < 1280
-        b.fillStyle(0x191828)
-          .fillRect(a - 17, 97, 34, 4)
-          .fillRect(a - 12, 101, 25, 3)
-          .fillRect(a - 1, 78, 2, 21)
-        b.fillTriangle(a + 1, 79, a + 1, 94, a + 12, 94)
-        g.fillStyle(0xffb344, live ? 0.92 : 0.21).fillRect(a - 1, 100, 3, h - 100)
-        if (live && Math.abs(p.x - x) < 6 && p.y > 105) p.hurt(-1)
-      }
     }
     if (id === 4) {
       this.chase = Math.max(0, t - 1900) * 0.069

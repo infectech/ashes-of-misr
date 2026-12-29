@@ -10,3 +10,18 @@ export function label(s: Phaser.Scene, x: number, y: number, t: string, color = 
   if (text.displayWidth > 300) text.setScale(300 / text.width)
   return text
 }
+
+// Wrap at a word boundary without embedding presentation breaks in the lore.
+export function wrap(text: string, max: number) {
+  const lines: string[] = []
+  let line = ''
+  for (const word of text.split(' ')) {
+    if (line && line.length + word.length + 1 > max) {
+      lines.push(line)
+      line = ''
+    }
+    line += (line ? ' ' : '') + word
+  }
+  if (line) lines.push(line)
+  return lines
+}

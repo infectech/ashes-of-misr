@@ -315,15 +315,6 @@ export function scenery(s: Phaser.Scene, id: number) {
         near.rect(x, y, 4 + r() * 15, 25, '#1b111c')
       }
     }
-    if (id === 0) {
-      for (let i = 0; i < 25; i++)
-        palm(near, Math.floor(r() * 2200), 293, 53 + Math.floor(r() * 95), '#14232c')
-      for (let y = 285; y < 360; y++) {
-        near.rect(0, y, near.w, 1, '#13233a')
-        for (let i = 0; i < 120; i++)
-          near.rect(r() * near.w, y, r() * 31, 1, r() > 0.1 ? '#245263' : '#ad6444')
-      }
-    }
     if (id === 1 || id === 2) {
       for (let i = 0; i < 14; i++) {
         const x = i * 170,
@@ -358,8 +349,8 @@ export function terrain(s: Phaser.Scene, id: number, x: number, w: number, h: nu
   }
   const p = new Pixels(w * 2, h * 2),
     r = rng(x + 102),
-    edge = weak ? '#ffb95c' : ['#95bd95', '#f1bd74', '#a29abe', '#fbc378', '#9eccce'][id],
-    rock = ['#324445', '#744432', '#363049', '#74412e', '#234258'][id]
+    edge = weak ? '#ffb95c' : ['#5e5a56', '#f1bd74', '#a29abe', '#fbc378', '#9eccce'][id],
+    rock = ['#1e1b20', '#744432', '#363049', '#74412e', '#234258'][id]
   p.rect(0, 0, p.w, p.h, ink)
   for (let y = 0; y < p.h;) {
     const height = y === 0 ? 15 : Math.floor(14 + r() * 13)
@@ -409,6 +400,13 @@ export function terrain(s: Phaser.Scene, id: number, x: number, w: number, h: nu
     }
     y += height
   }
+  if (id === 0)
+    for (let i = 0; i < w / 3; i++) {
+      const u = r() * p.w
+      p.rect(u, 1 + r() * 3, r() * 16, 1, '#8f856b')
+      p.rect(u, 6 + r() * 5, 1 + r() * 4, r() ** 3 * 17, '#1d2e26')
+      p.rect(u, 12 + r() * 23, r() * 9, 1, '#283030')
+    }
   if (s.textures.exists('sheet-tiles')) {
     const sheet = s.textures.get('sheet-tiles')
     for (let i = 0; i < p.w; i += 64) {

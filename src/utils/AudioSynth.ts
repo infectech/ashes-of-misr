@@ -14,6 +14,10 @@ type Cue =
   | 'nav'
   | 'pulse'
   | 'thunder'
+  | 'water'
+  | 'splash'
+  | 'alarm'
+  | 'volley'
   | 'wind'
   | 'fallen'
   | 'victory'
@@ -223,6 +227,32 @@ class Mixer {
     const hiss = (f: number, end: number, v: number, d: number, rise = 0.007) =>
       this.air(bus, t, f, end, v, d, rise)
     switch (id) {
+      case 'alarm':
+        for (const [f, v] of [
+          [369, 0.18],
+          [738, 0.085],
+          [1107, 0.05],
+        ]) {
+          strike(f, v, 0.23, f * 1.04)
+          strike(f * 1.19, v, 0.38, f * 1.21, 0.13)
+        }
+        break
+      case 'volley':
+        hiss(4600, 400, 0.28, 0.25)
+        strike(782, 0.06, 0.17, 114)
+        break
+      case 'splash':
+        hiss(860, 190, 0.53, 0.86, 0.04)
+        hiss(4100, 600, 0.32, 0.57, 0.14)
+        strike(135, 0.14, 0.31, 53)
+        break
+      case 'water':
+        hiss(790, 230, 0.088 * combo, 3.8, 0.9)
+        hiss(1490, 580, 0.034 * combo, 2.6, 0.55)
+        this.tone(bus, t, 72, 0.035 * combo, 4.6, 68, 'sine', 1.1)
+        for (let i = 0; i < 4; i++)
+          strike(320 + Math.random() * 225, 0.015 * combo, 0.18, 670, 0.3 + i * 0.39)
+        break
       case 'slash':
       case 'lunge': {
         const k = (id === 'lunge' ? 0.66 : [1, 1, 1.3, 0.77][combo]) * pitch
@@ -293,8 +323,8 @@ class Mixer {
         strike(94, 0.11, 1.1, 35, 0.32)
         break
       case 'wind':
-        hiss(380 * pitch, 900, 0.09, 3.8, 1.15)
-        hiss(900, 240, 0.057, 3.3, 0.86)
+        hiss(380 * pitch, 900, 0.09 * combo, 3.8, 1.15)
+        hiss(900, 240, 0.057 * combo, 3.3, 0.86)
         break
     }
   }

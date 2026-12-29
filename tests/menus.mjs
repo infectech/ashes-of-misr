@@ -110,6 +110,24 @@ try {
   await m.waitForTimeout(450)
   await m.touchscreen.tap(283, 230)
   await level(m, 0)
+  const finger = await m.context().newCDPSession(m)
+  const hold = (x, y) =>
+    finger.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 75 + (x * 390) / 180, y: (y * 390) / 180 }],
+    })
+  const lift = () => finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await hold(51, 159)
+  await m.waitForFunction(() => window.game.scene.getScene('game').hero.x >= 95)
+  await lift()
+  await hold(296, 157)
+  await m.waitForFunction(() => {
+    const s = window.game.scene.getScene('game')
+    return s.nile.hidden && s.hero.mode === 'Crouch'
+  })
+  await shot(m, 'touch-hidden')
+  await lift()
+  console.log('Touch concealment OK')
   await m.setViewportSize({ width: 390, height: 844 })
   await m.waitForFunction(() => window.game.isPaused)
   const time = () => m.evaluate(() => window.game.scene.getScene('game').clock)
