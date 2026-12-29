@@ -245,7 +245,9 @@ export function flag(frame: number) {
   const p = new Pixels(64, 144),
     r = rng(6)
   const tears = Array.from({ length: 40 }, (_, i) =>
-    Math.floor(114 + Math.sin(i * 0.45) * 7 + Math.cos(i * 0.62) * 3 + r() * 10 + (i === 20 ? 9 : 0)),
+    Math.floor(
+      114 + Math.sin(i * 0.45) * 7 + Math.cos(i * 0.62) * 3 + r() * 10 + (i === 20 ? 9 : 0),
+    ),
   )
   for (let y = 0; y < 138; y++) {
     const off = Math.round(11 + Math.sin((frame * Math.PI) / 8 - y * 0.042) * y * 0.068)
@@ -302,7 +304,13 @@ export function scenery(s: Phaser.Scene, id: number) {
         for (const dir of [-1, 1])
           for (let j = 0; j < 13; j++) {
             const width = 95 - j * 5
-            near.rect(x + (dir < 0 ? -width : 0), j * 3, width, 3, j % 4 === 2 ? '#35202a' : '#120d17')
+            near.rect(
+              x + (dir < 0 ? -width : 0),
+              j * 3,
+              width,
+              3,
+              j % 4 === 2 ? '#35202a' : '#120d17',
+            )
           }
         for (let j = 0; j < 32; j++) {
           const u = x + Math.floor(r() * 90 - 45)
@@ -342,7 +350,14 @@ export function scenery(s: Phaser.Scene, id: number) {
       .setDepth(i - 10)
   if (id === 3) for (let i = 0; i < 7; i++) banner(s, 63 + i * 186, 0, 0.67)
 }
-export function terrain(s: Phaser.Scene, id: number, x: number, w: number, h: number, weak = false) {
+export function terrain(
+  s: Phaser.Scene,
+  id: number,
+  x: number,
+  w: number,
+  h: number,
+  weak = false,
+) {
   const key = `tile-${id}-${x}`
   if (s.textures.exists(key)) {
     if (!weak)
@@ -353,9 +368,9 @@ export function terrain(s: Phaser.Scene, id: number, x: number, w: number, h: nu
   }
   const p = new Pixels(w * 2, h * 2),
     r = rng(x + 102),
-    edge = weak ? '#ffb95c' : ['#5e5a56', '#9e734c', '#a29abe', '#fbc378', '#9eccce'][id],
-    rock = ['#1e1b20', '#36261d', '#363049', '#74412e', '#234258'][id]
-  const crack = id === 1 ? '#17110e' : ink
+    edge = weak ? '#ffb95c' : ['#5e5a56', '#9e734c', '#a29abe', '#9e734c', '#9eccce'][id],
+    rock = ['#1e1b20', '#36261d', '#363049', '#2e221e', '#234258'][id]
+  const crack = id === 3 ? '#120d0c' : id === 1 ? '#17110e' : ink
   p.rect(0, 0, p.w, p.h, crack)
   for (let y = 0; y < p.h;) {
     const height = y === 0 ? 15 : Math.floor(14 + r() * 13)
@@ -483,7 +498,13 @@ function flame(frame: number) {
     const x = 13 + r() * 29,
       h = 9 + r() * 19
     for (let j = 0; j < h; j++)
-      p.rect(x + Math.sin(j / 4) * 2, 56 - j, 6 - (j / h) * 6, 1, j > h * 0.65 ? '#ffb81c' : '#fff590')
+      p.rect(
+        x + Math.sin(j / 4) * 2,
+        56 - j,
+        6 - (j / h) * 6,
+        1,
+        j > h * 0.65 ? '#ffb81c' : '#fff590',
+      )
   }
   for (let i = 0; i < 8; i++) p.rect(9 + r() * 37, 3 + r() * 30, 1, 2, gold)
   return p

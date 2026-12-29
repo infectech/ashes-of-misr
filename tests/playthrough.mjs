@@ -133,79 +133,9 @@ async function start() {
   await title()
 }
 async function court() {
-  // Chapter IV follows the Staff unlock; fresh Level Select must not grant the relic.
-  await page.evaluate(async () => {
-    const { finish } = await import('/src/state/GameState.ts')
-    finish(2)
-  })
-  await level(3)
-  await wait('s.scene.isActive()&&s.clock>100')
-  assert.deepEqual(
-    await page.evaluate(() => [window.game.canvas.width, window.game.canvas.height]),
-    [640, 360],
-  )
-  assert.deepEqual(
-    await page.evaluate(() => {
-      const p = window.game.scene.getScene('game').hero
-      return [p.body.width, p.body.height]
-    }),
-    [10, 21],
-  )
-  await press('Escape')
-  await wait('s.paused')
-  await shot('pause')
-  await page.waitForTimeout(150)
-  await press('Escape')
-  await wait('!s.paused')
-  await page.waitForTimeout(160)
-  await fight(0, true)
-  await leap(275, 336)
-  await leap(365, 434)
-  await move(507)
-  await wait('p.lock<=0')
-  await press('l')
-  await fight(1)
-  await move(592)
-  await wait('p.lock<=0&&p.relic<=0')
-  await press('l')
-  await wait('!s.gates[0].wall.active')
-  await leap(646, 701)
-  await leap(748, 805)
-  await leap(835, 891)
-  await fight(2)
-  await leap(1048, 1112)
-  await move(1190)
-  await shot('boss')
-  await fight(3)
-  const result = await read()
-  assert.equal(result.won, true)
-  assert.equal(result.captions, 3)
-  assert.ok(result.parries > 0)
-  const save = JSON.parse(result.save)
-  assert.ok(save.cleared.includes(3) && save.unlocked.includes(4))
-  await wait('s.menu')
-  await shot('complete')
-  await page.reload()
-  await title()
-  await press('ArrowDown')
-  await press('ArrowDown')
-  await press('Enter')
-  await page.waitForFunction(() => window.game.scene.isActive('chronicles'))
-  await page.waitForTimeout(120)
-  await shot('chronicles')
-  assert.ok(
-    await page.evaluate(() =>
-      window.game.scene
-        .getScene('chronicles')
-        .children.list.some((o) =>
-          o.list?.some((c) => c.texture?.key.includes('The court summoned')),
-        ),
-    ),
-  )
-  await press('Escape')
-  console.log('Verified court and persisted chronicle')
+  // The four-zone replacement has its own combat / persistence / touch fixtures.
+  await import('./court.mjs')
 }
-
 async function clear(i) {
   if (i === 2) {
     await import('./tuwa.mjs')

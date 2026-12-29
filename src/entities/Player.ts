@@ -1,3 +1,4 @@
+import { haptic } from '../scenes/Court'
 import Phaser from 'phaser'
 import { state } from '../state/GameState'
 import { speed, jump, grace } from '../config'
@@ -119,6 +120,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.worldScene.impact(this.x + this.facing * 10, this.y - 12, true)
     this.lock = 65
     sound('parry')
+    haptic()
     return true
   }
   tick(dt: number, t: number) {

@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { state } from '../state/GameState'
+import { label } from './Font'
 import { Pixels } from './Pixels'
 import { image, jewel, circle, bronze, frame, type } from './Finish'
 import { ink, cream, gold } from '../config'
@@ -163,6 +164,8 @@ export class HUD {
 export class Touch {
   buttons = new Map<Action, Phaser.GameObjects.Image>()
   pressed = new Map<number, Action>()
+  private heldPulse = new Set<number>()
+  private pulseTimers = new Map<number, Phaser.Time.TimerEvent>()
   constructor(public s: GameScene) {
     const positions = [
       [19, 159],
@@ -174,10 +177,29 @@ export class Touch {
       [266, 123],
     ]
     positions.forEach(([x, y], i) => {
+      if (s.chapter === 3 && i === 6) return
       if ([0, 2].includes(s.chapter) && i === 4) return
       if (s.chapter === 0 && i === 6) return
       const a = [0, 2].includes(s.chapter) && i === 3 ? 'hide' : actions[i]
       if (a === 'KeyL' && s.chapter < 2) return
+      if (s.chapter === 3) {
+        if (i === 2) {
+          x = 298
+          y = 121
+        }
+        if (i === 3) {
+          x = 296
+          y = 155
+        }
+        if (i === 4) {
+          x = 263
+          y = 139
+        }
+        if (i === 5) {
+          x = 230
+          y = 157
+        }
+      }
       const key = 'pad-' + a
       if (!s.textures.exists(key)) control(a).save(s, key)
       const button = image(s, [0, 2].includes(s.chapter) && i === 5 ? 264 : x, y, key)
@@ -192,14 +214,31 @@ export class Touch {
         if (s.ended || s.paused) return
         this.pressed.set(p.id, a)
         button.setAlpha(1)
-        s.hero.command(a)
+        if (s.chapter === 3 && a === 'KeyC') {
+          this.pulseTimers.get(p.id)?.remove()
+          this.pulseTimers.set(
+            p.id,
+            s.time.delayedCall(280, () => {
+              if (this.pressed.get(p.id) !== a || s.paused || s.ended) return
+              this.heldPulse.add(p.id)
+              s.hero.command('KeyL')
+            }),
+          )
+        } else s.hero.command(a)
       })
     })
     const up = (p: Phaser.Input.Pointer) => {
       const a = this.pressed.get(p.id)
+      if (s.chapter === 3 && a === 'KeyC' && !this.heldPulse.has(p.id) && !s.paused && !s.ended)
+        s.hero.command('KeyC')
+      this.pulseTimers.get(p.id)?.remove()
+      this.pulseTimers.delete(p.id)
+      this.heldPulse.delete(p.id)
       this.pressed.delete(p.id)
       if (a && !this.held(a)) this.buttons.get(a)?.setAlpha(0.5)
     }
+    if (s.chapter === 3)
+      label(s, 266, 97, 'TAP DASH / HOLD PULSE', '#d6aa70').setScale(0.35).setDepth(123)
     s.input.on('pointerup', up)
     s.input.on('pointerupoutside', up)
     s.input.on('gameout', () => this.reset())
@@ -208,6 +247,9 @@ export class Touch {
   }
   reset() {
     this.pressed.clear()
+    this.heldPulse.clear()
+    this.pulseTimers.forEach((timer) => timer.remove())
+    this.pulseTimers.clear()
     this.buttons.forEach((b) => b.setAlpha(0.5))
   }
   held(a: Action) {

@@ -14,36 +14,71 @@ export interface Level {
   exit: number
   gates: number[]
 }
+// Court geometry uses two native pixels per design unit (4,200px total).
+export const iron = {
+  title: 'IV. The Court of Iron',
+  checkpoints: [550, 1200, 1650],
+  zones: [
+    'The Outer Colonnade',
+    'Hall of Sorcerers',
+    'The Nine Signs Gallery',
+    'The Throne Courtyard',
+  ],
+  skies: [
+    ['#2b1f24', '#6e3c2c', '#b87d4b'],
+    ['#180b10', '#591a1d', '#8f2d2d'],
+    ['#0b0910', '#24171d', '#38251e'],
+  ],
+  rod: {
+    x: 930,
+    y: 140,
+    name: "Shattered Sorcerer's Rod",
+    text: 'Painted to mimic life, hollow beneath the lacquer. It crumbled the instant truth touched the floor.',
+  },
+  ending: 'A crown forged in arrogance breaks the moment it mistakes itself for eternal.',
+}
 export const court: Level = {
   name: 'The Court of Iron',
-  place: 'Egypt and the Signs',
-  sky: ['#2b1629', '#aa2f36', '#ff9940'],
-  width: 1430,
+  place: 'Egypt & The Nine Signs',
+  sky: iron.skies[0],
+  width: 2100,
   height: 180,
   spawn: 140,
   exit: 140,
   floors: [
-    [0, 140, 295],
-    [324, 127, 65, true],
-    [418, 138, 248],
-    [691, 120, 76],
-    [791, 105, 63, true],
-    [870, 130, 198],
-    [1095, 140, 335],
+    [0, 140, 550],
+    [550, 140, 165],
+    [737, 118, 70, true],
+    [830, 140, 180],
+    [1032, 119, 64],
+    [1116, 103, 64, true],
+    [1200, 140, 100],
+    [1320, 118, 62, true],
+    [1402, 97, 60, true],
+    [1482, 116, 64, true],
+    [1566, 132, 64],
+    [1650, 140, 450],
   ],
   enemies: [
-    ['spearman', 185, 140],
-    ['sorcerer', 562, 138],
-    ['spearman', 938, 130],
-    ['champion', 1342, 140],
+    ['spearman', 225, 140],
+    ['spearman', 490, 140],
+    ['spearman', 660, 140],
+    ['sorcerer', 865, 140],
+    ['spearman', 978, 140],
+    ['sorcerer', 1069, 119],
+    ['spearman', 1258, 140],
+    ['champion', 1905, 140],
   ],
-  gates: [635],
+  gates: [390, 1678],
   captions: [
-    [61, 'The court fell silent.\nEven the stones bore witness.'],
-    [422, 'What seemed alive upon the stones\nwas only shadow before the light.'],
-    [1096, 'Before the signs, the proud still knelt\nonly to a crown of iron.'],
+    [0, 'Stone obelisks do not tremble until the river beneath them turns to rust.'],
+    [550, 'Illusion needs smoke, spectacle, and a crowd. Truth only needs to step forward.'],
+    [
+      1700,
+      'When the kingdom bled and the sky fell dark, the throne called on iron to silence the sky.',
+    ],
   ],
-  lore: 'The court summoned its finest sorcerers.\nWhen the truth appeared, their illusion fell.\nThey bowed in faith despite the threats.',
+  lore: 'Returning to the monumental courts of Misr, the message was met not with humility, but with mockery and chains. Pharaoh summoned his finest sorcerers to dazzle the realm with moving illusions—yet every false serpent vanished before a single true sign. As pride hardened the palace heart, the land itself testified: the Nile ran crimson, ash and locusts swallowed the light, and stone halls shook under the weight of nine clear signs. Still, the throne refused to yield.',
 }
 // The map uses design units: 1,600 world units = 3,200 native pixels.
 export const nile = {

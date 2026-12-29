@@ -47,10 +47,18 @@ Climb Mount Tur across four seamless zones in a 2,200 × 1,600 pixel map. There 
 
 Press E or tap the staff landmark at the Threshold of Tuwa to inspect it. Wind and frost fade out as you approach the summit. Reaching the solitary flame awakens the Staff Pulse, immediately saves `staffUnlocked: true` and Chapter III’s Chronicle, and transitions to Chapter IV after the closing caption. Press L or tap the newly lit staff ring to try the pulse before the fade. Existing saves that already cleared Chapter III inherit the unlock.
 
+## Chapter IV — The Court of Iron
+
+A 4,200-pixel combat gauntlet crosses the Outer Colonnade, Hall of Sorcerers, Nine Signs Gallery and Throne Courtyard. Bronze dusk gives way to crimson skies and an ash storm. Three lit stone lanterns restore health and dash charges and save progress. Old placeholder-map checkpoints safely restart at the new entrance.
+
+All combat abilities are enabled, including Staff Pulse on direct Chapter IV entry. Press L to shatter both shadow doors and sorcerer illusions, or reflect serpent projectiles back into enemies. Inspect the shattered rod with E or its touch prompt. Jump quickly between the Gallery’s collapsing arches. The Royal Champion alternates a two-strike cleave, long lunge and leaping dust-wave slam; his second phase adds mirage serpents. Parry the telegraphed strikes for a long punish window, and jump or pulse the ground waves. Defeating him plays the collapse and ending caption, saves Chapter IV’s Chronicle and unlocks the fifth chapter.
+
+On mobile, the four combat rings are Jump, Slash, Parry and **tap Dash / hold Staff Pulse**. Hold the dash ring for 280 ms to pulse instead of dashing. All rings rest at 50% opacity.
+
 ## Build and verify
 
 - `npm run build` runs strict TypeScript checks and emits the static game in `dist/`. Serve that directory over HTTP, or use `npm run preview` locally.
-- `npm test` uses Playwright with installed Google Chrome to play through the Court of Iron, including a timed parry, all encounters, the shadow barrier, the champion and a reload to verify the Chronicle. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
+- `npm test` (or `npm run test:court`) uses Playwright with installed Google Chrome to verify Chapter IV combos, parries, pulse shatters/reflections, the rod, lantern persistence, keyboard-driven arch traversal, both boss phases and all attacks, the collapse, Chronicle unlock, Level V entry and four-button mobile controls. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
 - `npm run test:exile` plays Chapter II end to end, including a timed parry, pause-safe crumbling bridges, dusk transition, the sealed gate, pushing and pulling the well-stone, oasis checkpoint restoration, Chronicle persistence and continuation into Chapter III.
 - `npm run test:tuwa` checks the complete keyboard-driven ascent, bracing, landmark, summit unlock, Chapter IV transition, checkpoint restoration and touch controls.
 - `npm run test:menus` checks New Game, legacy checkpoint restoration, fullscreen, music output, mute and simulated mobile rotation. Set `CHROME_PATH` to a browser executable if needed.
