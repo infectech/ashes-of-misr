@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints. **Play** begins at The Court of Iron on a fresh save. Choose **Level Select** to start at The Reed Basket or replay any chapter. All chapters are available for preview, while clearing each one records its Chronicle and unlocks the next chapter in the campaign. The active checkpoint, cleared chapters, campaign unlocks and sound setting are kept in `localStorage` under `ashes-of-misr-save` on the current origin. Choosing a chapter manually resets the active checkpoint, not the Chronicles.
+Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Continue** resumes the saved chapter and checkpoint and is disabled until you start a run. Starting over asks before replacing a later checkpoint and keeps your unlocked Chronicles. Use **Level Select** to replay a chapter. All chapters are available for preview, while clearing each one records its Chronicle and unlocks the next chapter in the campaign. The active checkpoint, cleared chapters, campaign unlocks and sound setting are kept in `localStorage` under `ashes-of-misr-save` on the current origin. Choosing a chapter manually resets the active checkpoint, not the Chronicles.
 
 | Input | Action |
 | --- | --- |
@@ -23,17 +23,21 @@ Open the URL Vite prints. **Play** begins at The Court of Iron on a fresh save. 
 | Shift or C | Dash with brief invulnerability; gold pips recharge |
 | L | Staff pulse in chapters III–V; clears shadow seals and repels illusions |
 | Esc | Pause, resume or return from a menu |
-| M | Toggle audio |
+| F | Toggle desktop fullscreen (also available on the title screen) |
+| M | Mute or restore music and effects |
 | H on the title screen | Show controls |
+
+Desktop play requests fullscreen when you start or resume, falling back to a fitted canvas if the browser disallows it. Rotate touch devices to landscape to play. Turning back to portrait suspends gameplay and silences the mix until the game is visible again.
 
 ## Build and verify
 
 - `npm run build` runs strict TypeScript checks and emits the static game in `dist/`. Serve that directory over HTTP, or use `npm run preview` locally.
 - `npm test` uses Playwright with installed Google Chrome to play through the Court of Iron, including a timed parry, all encounters, the shadow barrier, the champion and a reload to verify the Chronicle. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
+- `npm run test:menus` checks New Game, legacy checkpoint restoration, fullscreen, music output, mute and simulated mobile rotation. Set `CHROME_PATH` to a browser executable if needed.
 - `npm test -- all` plays the full set. Use a number from 1 to 5 in place of `all` for an individual chapter. Screenshots are written under `.playtest/`. The tests send keyboard events and read scene state without modifying player position or combat stats. The inspection handle is only enabled on the development server with `?test`.
 
 ## High-resolution artwork and level data
 
 The 640×360 renderer projects two pixels per world unit, preserving the original physics, level coordinates and checkpoints. On touch devices, hold the left or right ring and tap the other rings to jump, slash, guard, dash or pulse. Captions move above the action on touchscreens.
 
-The game generates its own textures, including the bronze HUD, etched stonework, banners, characters and lettering. To replace generated sprites and terrain with PNG sheets, see [the optional asset guide](public/assets/README.md). Layouts, enemies, text and floor coordinates live in src/levels/levelData.ts. Audio is synthesized with Web Audio after interaction.
+The game generates its own textures, including the bronze HUD, etched stonework, banners, characters and lettering. To replace generated sprites and terrain with PNG sheets, see [the optional asset guide](public/assets/README.md). Layouts, enemies, text and floor coordinates live in src/levels/levelData.ts. After your first interaction, Web Audio plays original themes for the title, each chapter, and the Royal Champion. Pause softens the music. Combat, movement, weather, and menu effects use a separate mix.

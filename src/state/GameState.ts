@@ -1,5 +1,6 @@
 const key = 'ashes-of-misr-save'
 type Save = {
+  hasRun: boolean
   chapter: number
   cleared: number[]
   unlocked: number[]
@@ -7,7 +8,7 @@ type Save = {
   checkpoint: number
 }
 function load(): Save {
-  const fresh = { chapter: 3, cleared: [], unlocked: [0, 3], sound: true, checkpoint: 0 }
+  const fresh = { hasRun: false, chapter: 0, cleared: [], unlocked: [0], sound: true, checkpoint: 0 }
   try {
     const data = JSON.parse(localStorage.getItem(key) || 'null')
     if (
@@ -18,7 +19,11 @@ function load(): Save {
       data.chapter >= 0 &&
       data.chapter < 5
     )
-      return { ...fresh, ...data }
+      return {
+        ...fresh,
+        ...data,
+        hasRun: data.hasRun ?? (data.checkpoint > 0 || data.cleared.length > 0 || data.chapter !== 3),
+      }
   } catch {
     /* Storage may be unavailable in private browsing. */
   }
@@ -33,6 +38,7 @@ export function persist() {
   }
 }
 export function start(chapter: number, checkpoint = 0) {
+  state.hasRun = true
   state.chapter = chapter
   state.checkpoint = checkpoint
   persist()

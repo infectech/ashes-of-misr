@@ -110,7 +110,7 @@ async function level(i) {
   await press('ArrowUp')
   await press('Enter')
   const from = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('ashes-of-misr-save') || '{"chapter":3}').chapter,
+    () => JSON.parse(localStorage.getItem('ashes-of-misr-save') || '{"chapter":0}').chapter,
   )
   for (let j = 0; j < (i - from + 6) % 6; j++) await press('ArrowDown')
   await press('Enter')
@@ -122,7 +122,7 @@ async function start() {
   await title()
 }
 async function court() {
-  await press('Enter')
+  await level(3)
   await wait('s.scene.isActive()&&s.clock>100')
   assert.deepEqual(
     await page.evaluate(() => [window.game.canvas.width, window.game.canvas.height]),
@@ -171,6 +171,7 @@ async function court() {
   await shot('complete')
   await page.reload()
   await title()
+  await press('ArrowDown')
   await press('ArrowDown')
   await press('Enter')
   await page.waitForFunction(() => window.game.scene.isActive('chronicles'))

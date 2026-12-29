@@ -8,14 +8,14 @@ import { finish, state, start } from '../state/GameState'
 import { scenery, terrain, torch } from '../art/World'
 import { label } from '../art/Font'
 import { gold, bone, cream } from '../config'
-import { sound } from '../utils/AudioSynth'
+import { sound, score, duck } from '../utils/AudioSynth'
 import { hotkeys, mute, instructions } from './TitleScene'
 import { Weather } from './Weather'
 
 type Gate = { wall: Phaser.GameObjects.Rectangle; glow: Phaser.GameObjects.Graphics }
 type Snake = { x: number; y: number; dir: number; art: Phaser.GameObjects.Graphics }
 export class GameScene extends Phaser.Scene {
-  chapter = 3
+  chapter = 0
   level!: Level
   hero!: Player
   foes: Enemy[] = []
@@ -45,6 +45,9 @@ export class GameScene extends Phaser.Scene {
     this.tweens.resumeAll()
     this.physics.resume()
     this.chapter = state.chapter
+    duck(false)
+    score(this.chapter)
+    this.events.once('shutdown', () => duck(false))
     this.level = levels[this.chapter]
     const l = this.level
     this.foes = []
@@ -147,7 +150,7 @@ export class GameScene extends Phaser.Scene {
       if (this.menu) {
         if (['ArrowUp', 'KeyW', 'ArrowDown', 'KeyS'].includes(k)) {
           this.selectButton(this.panelChoice + (['ArrowUp', 'KeyW'].includes(k) ? -1 : 1))
-          sound('step')
+          sound('nav')
           return
         }
         if (['Enter', 'Space'].includes(k)) {
@@ -189,6 +192,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended) return
     this.touch?.reset()
     this.paused = !this.paused
+    duck(this.paused)
     this.pauseIcon.setActive(!this.paused)
     if (this.paused) {
       this.physics.pause()
@@ -232,6 +236,8 @@ export class GameScene extends Phaser.Scene {
     if (this.ended) return
     this.ended = true
     this.physics.pause()
+    score(null)
+    sound('fallen')
     this.hero.mode = 'Dead'
     this.hero.pose('dead')
     this.hero.setAlpha(1)
@@ -254,7 +260,8 @@ export class GameScene extends Phaser.Scene {
     this.hero.pose('idle')
     this.hero.setAlpha(1)
     this.drawHud()
-    sound('chime')
+    score(null)
+    sound('victory')
     this.time.delayedCall(620, () =>
       this.panel(
         'Chapter complete',
@@ -392,10 +399,9 @@ export class GameScene extends Phaser.Scene {
     })
   }
   drawHud() {
-    this.hud.draw(
-      this.hero,
-      this.foes.find((e) => e.active && e.activeBoss),
-    )
+    const boss = this.foes.find((e) => e.active && e.activeBoss)
+    if (boss && !this.ended) score('boss')
+    this.hud.draw(this.hero, boss)
   }
   update(_: number, delta: number) {
     if (this.paused || this.ended) return

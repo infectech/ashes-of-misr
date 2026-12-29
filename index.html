@@ -33,6 +33,60 @@
         image-rendering: crisp-edges;
         image-rendering: pixelated;
       }
+      #rotate:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        padding: 24px;
+        color: #ebd8b1;
+        background: radial-gradient(ellipse at 50% 42%, #411d24 0, #18121d 48%, #0b0910 85%);
+        font-family: Georgia, serif;
+      }
+      #rotate h1 {
+        font-size: clamp(19px, 5vw, 27px);
+        font-weight: normal;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin: 28px 0 10px;
+      }
+      #rotate p {
+        font-size: 16px;
+        margin: 0;
+        color: #d4b68c;
+        line-height: 1.55;
+      }
+      #rotate svg {
+        width: 96px;
+        color: #e8a848;
+      }
+      #rotate .device {
+        transform-origin: 48px 48px;
+        animation: turn 3.2s ease-in-out infinite;
+      }
+      @keyframes turn {
+        0%,
+        15% {
+          transform: rotate(0);
+        }
+        60%,
+        91% {
+          transform: rotate(-90deg);
+        }
+        100% {
+          transform: rotate(-90deg);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #rotate .device {
+          animation: none;
+          transform: rotate(-90deg);
+        }
+      }
     </style>
   </head>
   <body>
@@ -40,6 +94,17 @@
       id="game"
       aria-label="Ashes of Misr. Use arrow keys and Enter to select. Press Escape to pause and view controls."
     ></main>
+    <aside id="rotate" hidden role="status">
+      <svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <g class="device">
+          <rect x="31" y="16" width="34" height="64" rx="5" />
+          <path d="M43 22h10M46 74h4" />
+        </g>
+        <path d="M20 66A34 34 0 0 0 78 65l5-14m-12 6 12-6 5 13" />
+      </svg>
+      <h1>Rotate your phone</h1>
+      <p>Turn your device sideways to play<br />Ashes of Misr.</p>
+    </aside>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

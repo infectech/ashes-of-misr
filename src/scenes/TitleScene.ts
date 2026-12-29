@@ -1,10 +1,11 @@
+import { playScreen, toggleScreen } from '../utils/Display'
 import { camera, image, vignette } from '../art/Finish'
 import { banner } from '../art/World'
 import Phaser from 'phaser'
 import { gold, cream, bone } from '../config'
 import { state, persist, start } from '../state/GameState'
 import { label } from '../art/Font'
-import { sound } from '../utils/AudioSynth'
+import { sound, score, volume, unlockAudio } from '../utils/AudioSynth'
 import { levels, roman } from '../levels/levelData'
 export function motes(s: Phaser.Scene, n = 48) {
   for (let i = 0; i < n; i++) {
@@ -44,6 +45,7 @@ export function hotkeys(s: Phaser.Scene, handler: (key: string) => void) {
 export function mute() {
   state.sound = !state.sound
   persist()
+  volume()
   sound('chime')
 }
 export class TitleScene extends Phaser.Scene {
@@ -51,6 +53,7 @@ export class TitleScene extends Phaser.Scene {
     super('title')
   }
   create() {
+    score('title')
     camera(this)
     image(this, 0, 0, 'title-art').setOrigin(0)
     vignette(this)
@@ -78,14 +81,23 @@ export class TitleScene extends Phaser.Scene {
       choices = []
       const rows =
         m === 'home'
-          ? [state.checkpoint ? 'Continue' : 'Play', 'Chronicles', 'Level Select']
-          : levels.map((l) => l.name).concat('Back')
-      const cy = (i: number) => (m === 'home' ? 107 + i * 18 : 47 + i * 20)
+          ? ['New Game', 'Continue', 'Chronicles', 'Level Select']
+          : m === 'confirm'
+            ? ['Keep save', 'Start over']
+            : levels.map((l) => l.name).concat('Back')
+      const cy = (i: number) =>
+        m === 'home' ? 102 + i * 16 : m === 'confirm' ? 93 + i * 21 : 47 + i * 20
+      const disabled = (i: number) => m === 'home' && i === 1 && !state.hasRun
       const draw = () => {
         contents.removeAll(true)
         const add = (obj: Phaser.GameObjects.GameObject) => contents.add(obj)
         if (m === 'home') {
           add(image(this, x, 6, 'seal').setOrigin(0.5, 0))
+        } else if (m === 'confirm') {
+          add(this.add.rectangle(x, 88, 179, 105, 0x100b14, 0.95))
+          add(label(this, x, 49, 'New Game', gold, 2))
+          add(label(this, x, 66, 'Replace your checkpoint?', cream))
+          add(label(this, x, 77, 'Chronicles will be kept.', bone))
         } else {
           add(this.add.rectangle(x, 87, 174, 155, 0x12101a, 0.87))
           add(label(this, x, 19, 'Level select', gold, 3))
@@ -98,10 +110,11 @@ export class TitleScene extends Phaser.Scene {
             this,
             x,
             y,
-            m === 'home' || i === 5 ? t : roman[i] + '   ' + t,
+            m !== 'select' || i === 5 ? t : roman[i] + '   ' + t,
             on ? '#ffc65f' : bone,
             m === 'home' ? 2 : 1,
           )
+          if (disabled(i)) txt.setAlpha(0.42)
           add(txt)
           if (on) {
             for (const dir of [-1, 1]) {
@@ -111,16 +124,16 @@ export class TitleScene extends Phaser.Scene {
               add(this.add.rectangle(a - dir * 2, y + 3, 1, 5, 0xffb746))
               add(this.add.rectangle(a + dir * 10, y + 3, 10, 1, 0x97502f))
             }
-          } else if (m !== 'home' && state.cleared.includes(i))
+          } else if (m === 'select' && state.cleared.includes(i))
             add(this.add.rectangle(24, y + 3, 3, 3, 0xfeb347))
         })
       }
       draw()
       rows.forEach((_, i) => {
-        const z = this.add
-          .zone(x, cy(i) + 4, 155, 16)
-          .setInteractive({ useHandCursor: true })
-          .setDepth(119)
+        const z = this.add.zone(x, cy(i) + 4, 150, 15).setDepth(119)
+        choices.push(z)
+        if (disabled(i)) return
+        z.setInteractive({ useHandCursor: true })
         z.on('pointerover', () => {
           if (i !== select) {
             select = i
@@ -131,24 +144,39 @@ export class TitleScene extends Phaser.Scene {
           select = i
           choose()
         })
-        choices.push(z)
       })
       redraw = draw
     }
     let redraw: () => void
     const choose = () => {
+      if (mode === 'home' && select === 1 && !state.hasRun) return
+      unlockAudio()
       sound('chime')
-      if (mode === 'home') {
-        if (select === 0) this.scene.start('game')
-        else if (select === 1) this.scene.start('chronicles')
-        else open('select', state.chapter)
-      } else if (select === 5) open('home', 2)
-      else {
-        start(select)
+      const play = (chapter?: number) => {
+        if (chapter !== undefined) start(chapter)
+        playScreen()
         this.scene.start('game')
       }
+      if (mode === 'home') {
+        if (select === 0) {
+          if (state.hasRun && (state.chapter !== 0 || state.checkpoint > 0)) open('confirm')
+          else play(0)
+        } else if (select === 1) play()
+        else if (select === 2) this.scene.start('chronicles')
+        else open('select', state.chapter)
+      } else if (mode === 'confirm') {
+        if (select === 0) open('home', 1)
+        else play(0)
+      } else if (select === 5) open('home', 3)
+      else play(select)
     }
     open('home')
+    if (document.fullscreenEnabled)
+      this.add
+        .image(261, 165, 'fullscreen')
+        .setDepth(140)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', toggleScreen)
     const audio = this.add
       .image(303, 165, state.sound ? 'on' : 'off')
       .setInteractive({ useHandCursor: true })
@@ -163,13 +191,16 @@ export class TitleScene extends Phaser.Scene {
     hotkeys(this, (k) => {
       if (k === 'KeyM') toggle()
       else if (k === 'KeyH') this.scene.start('controls')
-      else if (k === 'Escape') open('home', 2)
+      else if (k === 'Escape' && mode !== 'home') open('home', mode === 'confirm' ? 0 : 3)
       else if (['Enter', 'Space', 'KeyJ', 'KeyZ'].includes(k)) choose()
       else if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(k)) {
         const n = choices.length
-        select = (select + n + (['ArrowUp', 'KeyW'].includes(k) ? -1 : 1)) % n
+        const delta = ['ArrowUp', 'KeyW'].includes(k) ? -1 : 1
+        do {
+          select = (select + n + delta) % n
+        } while (mode === 'home' && !state.hasRun && select === 1)
         redraw()
-        sound('step')
+        sound('nav')
       }
     })
   }
@@ -178,13 +209,14 @@ export const instructions = [
   'A / D     MOVE     W / SPACE     JUMP',
   'J / Z     SLASH     K / X     PARRY',
   'SHIFT / C     DASH     L     STAFF',
-  'ESC     PAUSE     M     SOUND',
+  'ESC   PAUSE     M   SOUND     F   FULLSCREEN',
 ]
 export class ControlsScene extends Phaser.Scene {
   constructor() {
     super('controls')
   }
   create() {
+    score('title')
     camera(this)
     image(this, 0, 0, 'title-art').setOrigin(0)
     vignette(this)

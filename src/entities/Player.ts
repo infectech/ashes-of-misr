@@ -85,7 +85,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.enter(this.hp ? 'Hurt' : 'Dead', 205)
     this.setVelocity(from * 75, -93)
     this.worldScene.impact(this.x, this.y - 10, false)
-    sound('hit')
+    sound('hurt')
     if (!this.hp) this.worldScene.die()
   }
   guard() {
@@ -132,7 +132,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.comboTime = 580
         this.enter('Slash', this.combo === 3 ? 320 : 226)
         this.setVelocityX(this.facing * 23)
-        sound('slash')
+        sound('slash', this.combo)
       } else {
         this.setVelocityX(Phaser.Math.Linear(b.velocity.x, dir * speed, Math.min(1, dt * 0.018)))
         this.mode = b.velocity.y < 0 ? 'Jump' : !on ? 'Fall' : dir ? 'Run' : 'Idle'

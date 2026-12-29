@@ -27,7 +27,7 @@ export class Pixels {
     const canvas = document.createElement('canvas')
     canvas.width = w
     canvas.height = h
-    this.c = canvas.getContext('2d', {willReadFrequently:true})!
+    this.c = canvas.getContext('2d', { willReadFrequently: true })!
     this.c.imageSmoothingEnabled = false
   }
   rect(x: number, y: number, w: number, h: number, col: string) {

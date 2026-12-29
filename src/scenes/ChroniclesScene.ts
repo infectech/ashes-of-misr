@@ -5,12 +5,13 @@ import { gold, bone } from '../config'
 import { levels, roman } from '../levels/levelData'
 import { state } from '../state/GameState'
 import { hotkeys, motes } from './TitleScene'
-import { sound } from '../utils/AudioSynth'
+import { sound, score } from '../utils/AudioSynth'
 export class ChroniclesScene extends Phaser.Scene {
   constructor() {
     super('chronicles')
   }
   create() {
+    score('title')
     camera(this)
     image(this, 0, 0, 'title-art').setOrigin(0)
     vignette(this)
@@ -32,7 +33,7 @@ export class ChroniclesScene extends Phaser.Scene {
     const turn = (d: number) => {
       i = (i + d + 5) % 5
       render()
-      sound('step')
+      sound('nav')
     }
     for (const d of [-1, 1]) {
       label(this, 160 + d * 94, 52, d === 1 ? '>' : '<', gold)

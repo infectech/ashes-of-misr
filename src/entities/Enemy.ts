@@ -98,8 +98,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.timer = 169
         if (mage) {
           s.serpent(this.x, this.y, this.facing)
-          sound('dash')
-        } else sound('slash')
+          sound('serpent')
+        } else sound('lunge')
       }
     } else if (this.phase === 'attack') {
       pose = 'thrust'

@@ -44,6 +44,13 @@ export class BootScene extends Phaser.Scene {
       }
       p.save(this, key)
     }
+    const screen = new Pixels(17, 15)
+    for (const x of [1, 15])
+      for (const y of [2, 12]) {
+        screen.line(x, y, x + (x === 1 ? 4 : -4), y, bone)
+        screen.line(x, y, x, y + (y === 2 ? 3 : -3), bone)
+      }
+    screen.save(this, 'fullscreen')
     const spark = new Pixels(11, 11)
     spark.disc(5, 5, 3, '#eb5121')
     spark.rect(5, 0, 1, 11, gold)

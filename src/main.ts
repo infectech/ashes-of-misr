@@ -1,3 +1,4 @@
+import { setupDisplay } from './utils/Display'
 import Phaser from 'phaser'
 import { BootScene } from './scenes/BootScene'
 import { TitleScene, ControlsScene } from './scenes/TitleScene'
@@ -21,4 +22,5 @@ const game = new Phaser.Game({
   input: { activePointers: 4 },
 })
 
+setupDisplay(game)
 if (import.meta.env.DEV && location.search === '?test') Object.assign(window, { game })

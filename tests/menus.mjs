@@ -1,0 +1,128 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+const b = await chromium.launch(
+  process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : { channel: process.env.BROWSER_CHANNEL || 'chrome' },
+)
+const server = await createServer({ server: { host: '127.0.0.1', port: 5241 } })
+await server.listen()
+const url = server.resolvedUrls.local[0] + '?test'
+const errors = []
+const setup = async (p) => {
+  p.on('pageerror', (e) => {
+    errors.push(e.message)
+    console.log(e.message)
+  })
+  p.on('console', (m) => {
+    if (m.type() === 'warning' || m.type() === 'error') {
+      console.log(m.text())
+      errors.push(m.text())
+    }
+  })
+  p.setDefaultTimeout(4000)
+  await p.addInitScript(() => {
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (target, ...args) {
+      if (target instanceof AudioDestinationNode) {
+        const meter = this.context.createAnalyser()
+        meter.fftSize = 4096
+        connect.call(this, meter)
+        window.meter = meter
+      }
+      return connect.call(this, target, ...args)
+    }
+  })
+  await p.goto(url)
+  await p.waitForFunction(
+    () => window.game?.scene.isActive('title') || !document.querySelector('#rotate').hidden,
+  )
+}
+const shot = (p, n) => p.screenshot({ path: '.playtest/' + n + '.png' })
+const level = async (p, i) =>
+  p.waitForFunction((i) => {
+    const s = window.game.scene.getScene('game')
+    return s.scene.isActive() && s.chapter === i && s.clock > 60
+  }, i)
+const save = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('ashes-of-misr-save')))
+const rms = async (p) =>
+  p.evaluate(() => {
+    const a = new Float32Array(window.meter.fftSize)
+    window.meter.getFloatTimeDomainData(a)
+    return Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length)
+  })
+try {
+  const p = await b.newPage({ viewport: { width: 960, height: 540 } })
+  await setup(p)
+  await shot(p, 'startmenu')
+  await p.mouse.click(288, 366)
+  await p.waitForTimeout(120)
+  assert.equal(await save(p), null)
+  await p.keyboard.press('Enter')
+  await level(p, 0)
+  await p.waitForFunction(() => !!document.fullscreenElement)
+  console.log('Fullscreen, first chapter OK')
+  await p.keyboard.press('f')
+  await p.waitForFunction(() => !document.fullscreenElement)
+  await p.waitForTimeout(1350)
+  const volume = await rms(p)
+  assert.ok(volume > 0.001)
+  await p.keyboard.press('m')
+  await p.waitForTimeout(350)
+  assert.ok((await rms(p)) < 0.0001)
+  console.log('Music RMS', volume, 'mute OK')
+  await p.keyboard.press('m')
+  await p.waitForTimeout(500)
+  assert.ok((await rms(p)) > 0.0001)
+  await p.evaluate(() => {
+    const key = 'ashes-of-misr-save'
+    localStorage.setItem(
+      key,
+      JSON.stringify({ chapter: 3, checkpoint: 418, cleared: [0], unlocked: [0, 1, 3], sound: true }),
+    )
+  })
+  await p.reload()
+  await p.waitForFunction(() => window.game?.scene.isActive('title'))
+  await p.keyboard.press('ArrowDown')
+  await p.keyboard.press('Enter')
+  await level(p, 3)
+  assert.ok(await p.evaluate(() => window.game.scene.getScene('game').hero.x === 431))
+  console.log('Legacy Continue OK')
+  await p.reload()
+  await p.waitForFunction(() => window.game?.scene.isActive('title'))
+  await p.keyboard.press('Enter')
+  await p.waitForTimeout(200)
+  await shot(p, 'confirm')
+  assert.equal((await save(p)).checkpoint, 418)
+  await p.keyboard.press('ArrowDown')
+  await p.keyboard.press('Enter')
+  await level(p, 0)
+  assert.deepEqual((await save(p)).cleared, [0])
+  console.log('New run reset OK')
+  await p.close()
+  const m = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  await setup(m)
+  await shot(m, 'rotate')
+  await m.waitForSelector('#rotate')
+  await m.setViewportSize({ width: 844, height: 390 })
+  await m.waitForFunction(() => window.game.scene.isActive('title'))
+  await m.waitForTimeout(450)
+  await m.touchscreen.tap(283, 230)
+  await level(m, 0)
+  await m.setViewportSize({ width: 390, height: 844 })
+  await m.waitForFunction(() => window.game.isPaused)
+  const time = () => m.evaluate(() => window.game.scene.getScene('game').clock)
+  const t = await time()
+  await m.waitForTimeout(250)
+  assert.equal(await time(), t)
+  await m.setViewportSize({ width: 844, height: 390 })
+  await m.waitForTimeout(600)
+  assert.ok((await time()) > t)
+  await shot(m, 'landscape')
+  console.log('Mobile rotate, freeze, resume OK')
+  assert.deepEqual(errors, [])
+} finally {
+  await b.close()
+  await server.close()
+}
