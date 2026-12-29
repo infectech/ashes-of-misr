@@ -79,7 +79,13 @@ try {
     const key = 'ashes-of-misr-save'
     localStorage.setItem(
       key,
-      JSON.stringify({ chapter: 3, checkpoint: 418, cleared: [0], unlocked: [0, 1, 3], sound: true }),
+      JSON.stringify({
+        chapter: 3,
+        checkpoint: 418,
+        cleared: [0],
+        unlocked: [0, 1, 3],
+        sound: true,
+      }),
     )
   })
   await p.reload()
@@ -101,7 +107,11 @@ try {
   assert.deepEqual((await save(p)).cleared, [0])
   console.log('New run reset OK')
   await p.close()
-  const m = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const m = await b.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
   await setup(m)
   await shot(m, 'rotate')
   await m.waitForSelector('#rotate')
@@ -139,6 +149,57 @@ try {
   assert.ok((await time()) > t)
   await shot(m, 'landscape')
   console.log('Mobile rotate, freeze, resume OK')
+  // Continue from the well lantern and use only touch controls in the scene.
+  await m.evaluate(() =>
+    localStorage.setItem(
+      'ashes-of-misr-save',
+      JSON.stringify({ chapter: 1, checkpoint: 1000, cleared: [0], unlocked: [0, 1], sound: true }),
+    ),
+  )
+  await m.reload()
+  await m.waitForFunction(() => window.game?.scene.isActive('title'))
+  await m.keyboard.press('ArrowDown')
+  await m.keyboard.press('Enter')
+  await level(m, 1)
+  assert.deepEqual(
+    await m.evaluate(() => [...window.game.scene.getScene('game').touch.buttons.keys()]),
+    ['left', 'right', 'Space', 'KeyJ', 'KeyK', 'KeyC'],
+  )
+  for (const [x, mode] of [
+    [296, 'Slash'],
+    [264, 'Parry'],
+    [233, 'Dash'],
+  ]) {
+    await hold(x, 157)
+    await m.waitForFunction((mode) => window.game.scene.getScene('game').hero.mode === mode, mode)
+    await lift()
+    await m.waitForFunction(() => window.game.scene.getScene('game').hero.lock === 0)
+  }
+  await hold(51, 159)
+  await m.waitForFunction(() => window.game.scene.getScene('game').madyan.prompt.visible)
+  await lift()
+  await m.waitForTimeout(400)
+  await shot(m, 'touch-well')
+  assert.ok(
+    await m.evaluate(() => {
+      const s = window.game.scene.getScene('game')
+      const caption = s.message.list[0].getBounds()
+      const dash = s.touch.buttons.get('KeyC').getBounds()
+      const right = s.touch.buttons.get('right').getBounds()
+      return caption.right + 2 <= dash.left && caption.left >= right.right + 2
+    }),
+    'The mobile caption must fit between movement and combat buttons',
+  )
+  const promptX = await m.evaluate(() => {
+    const s = window.game.scene.getScene('game')
+    return s.madyan.prompt.x - s.cameras.main.scrollX
+  })
+  await hold(promptX, 70)
+  await m.waitForFunction(() => window.game.scene.getScene('game').madyan.inspected)
+  await m.waitForFunction(() => window.game.scene.getScene('game').madyan.opened)
+  await lift()
+  await shot(m, 'touch-spring')
+  console.log('Mobile slash, parry, dash and well interaction OK')
   assert.deepEqual(errors, [])
 } finally {
   await b.close()

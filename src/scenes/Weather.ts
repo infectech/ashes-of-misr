@@ -5,29 +5,11 @@ export class Weather {
   fx: Phaser.GameObjects.Graphics
   mist: Phaser.GameObjects.Graphics
   chase = 0
-  block?: Phaser.GameObjects.Rectangle
   constructor(public s: GameScene) {
     this.fx = s.add.graphics().setDepth(17).setScrollFactor(0)
     this.mist = s.add.graphics().setDepth(-5).setScrollFactor(0)
     const id = s.chapter,
       l = s.level
-    if (id === 1) {
-      const box = (this.block = s.add
-        .rectangle(542, 125, 26, 26, 0x583533)
-        .setStrokeStyle(2, 0xcb814b)
-        .setDepth(6))
-      s.physics.add.existing(box)
-      const body = box.body as Phaser.Physics.Arcade.Body
-      body.setAllowGravity(false).setImmovable(true)
-      s.physics.add.collider(s.hero, box)
-      const a = s.add.graphics()
-      a.fillStyle(0x311926)
-        .fillRect(677, 41, 3, 36)
-        .fillRect(706, 41, 3, 36)
-        .fillRect(671, 40, 43, 4)
-        .fillRect(674, 65, 40, 11)
-      a.fillStyle(0xe49855).fillRect(673, 64, 41, 2).fillRect(692, 43, 1, 18)
-    }
     if (id === 2) torch(s, 698, 100, true)
     if (id !== 3 && id !== 0) {
       const a = s.add
@@ -64,12 +46,6 @@ export class Weather {
           .fillRect(x, y, 3, 1)
           .fillRect(x + 1, y + Math.round(Math.sin(t * 0.02 + i)), 1, 1)
       }
-    }
-    if (id === 1 && this.block) {
-      const body = this.block.body as Phaser.Physics.Arcade.Body
-      const pushing = p.body.touching.right && p.x < this.block.x && p.right
-      body.setVelocityX(pushing && this.block.x < 640 ? 36 : 0)
-      if (this.block.x > 641) body.reset(641, 125)
     }
     if (id === 4) {
       this.chase = Math.max(0, t - 1900) * 0.069

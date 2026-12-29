@@ -71,7 +71,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.struck = false
   }
   command(k: string) {
-    if (!this.hp || this.worldScene.nile?.busy) return
+    if (!this.hp || this.worldScene.busy) return
     if (this.worldScene.chapter === 0 && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX', 'KeyL'].includes(k)) return
     if (['KeyW', 'ArrowUp', 'Space'].includes(k)) this.jumpBuffer = grace
     if (['KeyJ', 'KeyZ'].includes(k)) this.slashBuffer = 145
@@ -158,7 +158,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
           this.slashBuffer = 0
           return
         }
-        this.setVelocityX(Phaser.Math.Linear(b.velocity.x, dir * speed, Math.min(1, dt * 0.018)))
+        const wind = (s.madyan?.gust ?? 0) * (on ? 8 : 20)
+        this.setVelocityX(Phaser.Math.Linear(b.velocity.x, dir * speed - wind, Math.min(1, dt * 0.018)))
         this.mode = b.velocity.y < 0 ? 'Jump' : !on ? 'Fall' : dir ? 'Run' : 'Idle'
         if (this.mode === 'Run' && this.steps <= 0) {
           this.steps = 235
@@ -191,7 +192,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       case 'Slash': {
         const wind = this.combo === 3 ? 103 : 58
         this.pose(
-          this.elapsed < wind ? 'coil' : this.combo === 1 ? 'cut' : this.combo === 2 ? 'rise' : 'finish',
+          this.elapsed < wind
+            ? 'coil'
+            : this.combo === 1
+              ? 'cut'
+              : this.combo === 2
+                ? 'rise'
+                : 'finish',
         )
         if (this.elapsed >= wind && !this.struck) {
           s.slash(this.combo)

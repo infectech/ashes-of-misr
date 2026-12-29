@@ -19,6 +19,10 @@ type Cue =
   | 'alarm'
   | 'volley'
   | 'wind'
+  | 'canyon'
+  | 'crickets'
+  | 'scrape'
+  | 'rockfall'
   | 'fallen'
   | 'victory'
 // Original cues. Each bar contains eight subdivisions. Negative space between
@@ -321,6 +325,25 @@ class Mixer {
         hiss(260, 52, 0.58, 2.6, 0.08)
         strike(69, 0.21, 1.5, 31)
         strike(94, 0.11, 1.1, 35, 0.32)
+        break
+      case 'canyon':
+        this.air(this.band, t, 230 * pitch, 108, 0.44 * combo, 5.5, 1.7)
+        this.air(this.band, t, 470, 820 * pitch, 0.14 * combo, 4, 1.2)
+        this.tone(this.band, t, 95 * pitch, 0.073 * combo, 5, 82, 'sine', 1.2)
+        break
+      case 'crickets':
+        this.air(this.band, t, 830, 510, 0.07, 4, 1.1)
+        for (let i = 0; i < 5; i++)
+          this.tone(this.band, t + i * 0.083, 4050 * pitch, 0.016, 0.077, 4260 * pitch, 'sine', 0.016)
+        break
+      case 'scrape':
+        hiss(590 * pitch, 105, 0.36, 0.37, 0.08)
+        hiss(2420, 520, 0.13, 0.28)
+        strike(86 * pitch, 0.12, 0.29, 49)
+        break
+      case 'rockfall':
+        hiss(360, 72, 0.49, 0.81)
+        for (let i = 0; i < 5; i++) strike(105 + Math.random() * 65, 0.11, 0.19, 42, i * 0.049)
         break
       case 'wind':
         hiss(380 * pitch, 900, 0.09 * combo, 3.8, 1.15)

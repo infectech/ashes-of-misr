@@ -1,4 +1,4 @@
-export type Kind = 'spearman' | 'sorcerer' | 'raider' | 'champion'
+export type Kind = 'spearman' | 'sorcerer' | 'raider' | 'hound' | 'champion'
 export type Floor = [left: number, top: number, width: number, crumble?: boolean]
 export interface Level {
   name: string
@@ -98,39 +98,90 @@ export const river: Level = {
   enemies: [],
   gates: [],
   captions: [
-    [0, 'A decree carved in bronze left no cradle safe. So a mother entrusted her fear to the current.'],
+    [
+      0,
+      'A decree carved in bronze left no cradle safe. So a mother entrusted her fear to the current.',
+    ],
     [900, 'He searched every house for a threat, blind to the reeds brushing his own stone steps.'],
-    [1440, "The river delivered him straight into the enemy's hall—where no hand dared strike him."],
+    [
+      1440,
+      "The river delivered him straight into the enemy's hall—where no hand dared strike him.",
+    ],
   ],
   lore: 'In the dark dawn of Misr, Pharaoh ruled through terror, ordering the death of every newborn son of Bani Israel. Guided by divine reassurance, a mother laid her infant in a sealed chest and surrendered him to the Nile. While guards patrolled the banks with torches, his sister followed silently through the reeds. By a paradox only Providence could author, the water carried the child directly to the palace of the tyrant—where mercy overcame fear, and he was spared under the very roof that sought his end.',
 }
+// Two native pixels per world unit, as on the Nile.
+export const madyan = {
+  title: 'II. The Exile',
+  // Zone boundaries, like all geometry here, use half-resolution design units.
+  zones: [
+    { name: 'The Eastern Flight', from: 0, to: 450 },
+    { name: 'Wind-Carved Ravine', from: 450, to: 1000 },
+    { name: 'The Stone Well', from: 1000, to: 1450 },
+    { name: 'Oasis Under Stars', from: 1450, to: 1800 },
+  ],
+  dusk: ['#0f111c', '#292638', '#6e4e44'],
+  checkpoints: [450, 1000, 1450],
+  exposed: [
+    [219, 409],
+    [565, 702],
+    [763, 905],
+  ],
+  well: {
+    x: 1190,
+    y: 135,
+    name: 'The Heavy Well-Stone',
+    text: 'Worn smooth by generations of hands, yet too heavy for the weak to stir alone.',
+  },
+  gate: 1360,
+  camp: 1692,
+}
+export const exile: Level = {
+  name: 'The Exile',
+  place: 'The Canyons of Madyan',
+  sky: ['#2b211a', '#7a5333', '#c28e54'],
+  width: 1800,
+  height: 180,
+  spawn: 135,
+  exit: 135,
+  floors: [
+    [0, 135, 246],
+    [278, 117, 70],
+    [382, 135, 68],
+    [450, 135, 133],
+    [608, 112, 44, true],
+    [677, 89, 105],
+    [809, 109, 44, true],
+    [879, 135, 121],
+    [1000, 135, 450],
+    [1450, 135, 350],
+  ],
+  gates: [],
+  enemies: [
+    ['raider', 182, 135],
+    ['hound', 558, 135],
+    ['raider', 758, 89],
+    ['hound', 978, 135],
+  ],
+  captions: [
+    [
+      0,
+      'Behind him stood the gates of bronze. Ahead, only sand, silence, and the weight of flight.',
+    ],
+    [
+      1050,
+      'Strength is not measured in empires. It is measured in who moves the stone for the weary.',
+    ],
+    [
+      madyan.camp,
+      'Ten harvests beneath open stars. Before a man is called to confront a crown, he learns to tend a flock.',
+    ],
+  ],
+  lore: 'Cast out from the wealth of the palace after defending an oppressed soul, the traveler fled eastward across unforgiving canyons into Madyan. Hungry, bruised, and shelterless, he rested beneath a single shade tree and prayed for whatever good might come. There, at a crowded well blocked by a heavy stone, he aided two sisters whose flock waited in the dust. In Madyan, pride was stripped away—replaced by quiet labor, patience, and years of exile under the desert sky.',
+}
 export const levels: Level[] = [
   river,
-  {
-    name: 'The Exile',
-    place: 'Canyons of Madyan',
-    sky: ['#442537', '#be5736', '#ffd580'],
-    width: 864,
-    height: 180,
-    spawn: 130,
-    exit: 76,
-    floors: [
-      [0, 130, 268],
-      [297, 103, 92],
-      [418, 138, 236],
-      [654, 76, 210],
-    ],
-    gates: [],
-    enemies: [
-      ['raider', 166, 130],
-      ['raider', 784, 76],
-    ],
-    captions: [
-      [20, 'Beyond the city lay a road to Madyan.'],
-      [422, 'Push the stone toward the ledge.\nClimb it to reach the well.'],
-    ],
-    lore: 'In exile, beside the well of Madyan,\na stranger helped two women draw water.\nHe asked for nothing in return.',
-  },
+  exile,
   {
     name: 'The Sacred Valley',
     place: 'Tuwa at Night',

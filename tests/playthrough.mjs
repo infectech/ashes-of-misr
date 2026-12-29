@@ -1,7 +1,9 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import assert from 'node:assert/strict'
-const server = await createServer({ server: { port: 5225, host: '127.0.0.1' } })
+const server = await createServer({
+  server: { port: 5225, host: '127.0.0.1' },
+})
 await server.listen()
 const browser = await chromium.launch(
   process.env.CHROME_PATH
@@ -46,6 +48,15 @@ const read = () =>
       ended: s.ended,
       won: s.victory,
       captions: s.shown,
+      exile: s.madyan
+        ? {
+            dusk: s.madyan.backdrop.dusk.alpha,
+            gust: s.madyan.gust,
+            opened: s.madyan.opened,
+            gateSolid: s.madyan.door.active && s.madyan.door.body.enable,
+            stoneX: s.madyan.stone.x,
+          }
+        : null,
       clock: s.clock,
       save: localStorage.getItem('ashes-of-misr-save'),
     }
@@ -181,7 +192,9 @@ async function court() {
     await page.evaluate(() =>
       window.game.scene
         .getScene('chronicles')
-        .children.list.some((o) => o.list?.some((c) => c.texture?.key.includes('The court summoned'))),
+        .children.list.some((o) =>
+          o.list?.some((c) => c.texture?.key.includes('The court summoned')),
+        ),
     ),
   )
   await press('Escape')
@@ -211,7 +224,7 @@ async function clear(i) {
     await move(475)
     await wait('s.nile.alarms>0', 14000)
     await shot('detected')
-    await wait('p.hp===5',17000)
+    await wait('p.hp===5', 17000)
     await down('d')
     await wait('s.nile.busy')
     await up('d')
@@ -254,7 +267,9 @@ async function clear(i) {
       await page.evaluate(() =>
         window.game.scene
           .getScene('chronicles')
-          .children.list.some((o) => o.list?.some((c) => c.texture?.key.includes('sought his end.'))),
+          .children.list.some((o) =>
+            o.list?.some((c) => c.texture?.key.includes('sought his end.')),
+          ),
       ),
     )
     await press('Escape')
@@ -269,18 +284,123 @@ async function clear(i) {
     return
   }
   if (i === 1) {
-    await fight(0)
-    await leap(253, 311)
-    await leap(374, 440)
-    await down('d')
-    await wait('s.weather.block.x>=640', 7000)
-    await press('Space')
-    await wait('p.x>=638')
-    await up('d')
-    await wait('p.body.blocked.down')
-    assert.equal((await read()).y, 112)
-    await leap(631, 680)
+    assert.equal((await read()).exile.dusk, 0)
+    await press('l')
+    assert.notEqual((await read()).mode, 'StaffStrike')
+    await wait('s.shown===1')
+    await page.waitForTimeout(350)
+    await shot('flight')
+    await fight(0, true)
+    await leap(234, 295)
+    await leap(335, 397)
     await fight(1)
+    assert.equal(JSON.parse((await read()).save).checkpoint, 450)
+    await shot('ravine')
+    await leap(573, 624)
+    // The bridge's 600 ms warning must not expire while the pause menu is open.
+    await press('Escape')
+    await wait('s.paused')
+    const pausedBridge = await read()
+    await page.waitForTimeout(750)
+    assert.equal((await read()).clock, pausedBridge.clock)
+    assert.ok(
+      await page.evaluate(
+        () => window.game.scene.getScene('game').children.getByName('bridge-608').body.enable,
+      ),
+    )
+    await press('Escape')
+    await wait('!s.paused')
+    await leap(641, 695)
+    await fight(2)
+    const bridge = "s.children.getByName('bridge-608').body.enable"
+    await wait('!' + bridge)
+    await wait(bridge)
+    await leap(767, 824)
+    await leap(839, 891)
+    await fight(3)
+    await move(1140)
+    await wait('s.shown===2')
+    await shot('well')
+    const sealedWell = (await read()).exile
+    assert.ok(sealedWell.dusk > 0 && sealedWell.dusk < 1)
+    assert.equal(sealedWell.gust, 0)
+    assert.equal(sealedWell.opened, false)
+    assert.equal(sealedWell.gateSolid, true)
+    assert.equal(JSON.parse((await read()).save).checkpoint, 1000)
+    await move(1164)
+    await wait('s.madyan.prompt.visible')
+    await press('e')
+    await wait('s.madyan.inspected')
+    await page.waitForTimeout(340)
+    await shot('heavy-stone')
+    await down('e')
+    await down('a')
+    await wait('s.madyan.stone.x<1181')
+    await up('a')
+    await up('e')
+    await down('d')
+    await wait('s.madyan.opened')
+    await up('d')
+    assert.equal((await read()).exile.gateSolid, false)
+    await page.waitForTimeout(1050)
+    await shot('spring')
+    await leap(1204, 1260)
+    await move(1500)
+    assert.equal(JSON.parse((await read()).save).checkpoint, 1450)
+    await shot('oasis')
+    assert.equal((await read()).exile.dusk, 1)
+    assert.equal((await read()).exile.gust, 0)
+    // A saved oasis checkpoint must restore the solved well, not trap the player
+    // behind a newly sealed gate after retrying or reopening the game.
+    await page.reload()
+    await title()
+    await press('ArrowDown')
+    await press('Enter')
+    await wait('s.chapter===1 && p.body.blocked.down && s.clock>150')
+    assert.equal(JSON.parse((await read()).save).checkpoint, 1450)
+    const restoredWell = (await read()).exile
+    assert.equal(restoredWell.opened, true)
+    assert.equal(restoredWell.gateSolid, false)
+    assert.equal(restoredWell.stoneX, 1234)
+    assert.equal(restoredWell.dusk, 1)
+    await move(1680)
+    await shot('camp')
+    await down('d')
+    await wait('s.madyan.busy')
+    await up('d')
+    await wait('s.cameras.main.scrollY < -55')
+    await shot('tur')
+    await wait('s.victory && s.menu')
+    const result = await read(),
+      save = JSON.parse(result.save)
+    assert.equal(result.captions, 3)
+    assert.ok(save.cleared.includes(1) && save.unlocked.includes(2) && save.chapter === 2)
+    await page.reload()
+    await title()
+    await press('ArrowDown')
+    await press('ArrowDown')
+    await press('Enter')
+    await page.waitForFunction(() => window.game.scene.isActive('chronicles'))
+    await page.waitForTimeout(180)
+    await shot('exile-codex')
+    const text = await page.evaluate(() =>
+      window.game.scene
+        .getScene('chronicles')
+        .children.list.flatMap((o) => o.list?.map((c) => c.texture?.key) ?? []),
+    )
+    assert.ok(
+      text.some((t) => t.includes('II. The Exile')) && text.some((t) => t.includes('desert sky.')),
+    )
+    await press('Escape')
+    await title()
+    await press('ArrowDown')
+    await press('Enter')
+    await wait('s.chapter===2 && s.clock>150')
+    await press('Escape')
+    await press('q')
+    await title()
+    console.log('Verified Madyan, well, Chapter II Chronicle and continuation into III')
+    return
   }
   if (i === 2) {
     for (const [a, b] of [

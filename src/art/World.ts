@@ -66,7 +66,11 @@ export function sky(id: number, title = false) {
         cy + y,
         k * 2 + 1,
         1,
-        blend(court ? '#ffdc89' : '#fff2d0', court ? '#ec552d' : '#f8b354', (y + radius) / (radius * 2)),
+        blend(
+          court ? '#ffdc89' : '#fff2d0',
+          court ? '#ec552d' : '#f8b354',
+          (y + radius) / (radius * 2),
+        ),
       )
     }
     if (title) {
@@ -315,7 +319,7 @@ export function scenery(s: Phaser.Scene, id: number) {
         near.rect(x, y, 4 + r() * 15, 25, '#1b111c')
       }
     }
-    if (id === 1 || id === 2) {
+    if (id === 2) {
       for (let i = 0; i < 14; i++) {
         const x = i * 170,
           y = Math.round(28 + r() * 150),
@@ -349,9 +353,10 @@ export function terrain(s: Phaser.Scene, id: number, x: number, w: number, h: nu
   }
   const p = new Pixels(w * 2, h * 2),
     r = rng(x + 102),
-    edge = weak ? '#ffb95c' : ['#5e5a56', '#f1bd74', '#a29abe', '#fbc378', '#9eccce'][id],
-    rock = ['#1e1b20', '#744432', '#363049', '#74412e', '#234258'][id]
-  p.rect(0, 0, p.w, p.h, ink)
+    edge = weak ? '#ffb95c' : ['#5e5a56', '#9e734c', '#a29abe', '#fbc378', '#9eccce'][id],
+    rock = ['#1e1b20', '#36261d', '#363049', '#74412e', '#234258'][id]
+  const crack = id === 1 ? '#17110e' : ink
+  p.rect(0, 0, p.w, p.h, crack)
   for (let y = 0; y < p.h;) {
     const height = y === 0 ? 15 : Math.floor(14 + r() * 13)
     for (let i = y ? Math.floor(-r() * 26) : 0; i < p.w;) {
@@ -391,7 +396,7 @@ export function terrain(s: Phaser.Scene, id: number, x: number, w: number, h: nu
           const m = u + r() * 9 - 5,
             n = v + height * 0.24
           p.line(u + 1, v, m + 1, n, blend(color, edge, 0.19))
-          p.line(u, v, m, n, ink)
+          p.line(u, v, m, n, crack)
           u = m
           v = n
         }
@@ -407,6 +412,19 @@ export function terrain(s: Phaser.Scene, id: number, x: number, w: number, h: nu
       p.rect(u, 6 + r() * 5, 1 + r() * 4, r() ** 3 * 17, '#1d2e26')
       p.rect(u, 12 + r() * 23, r() * 9, 1, '#283030')
     }
+  if (id === 1) {
+    // Thin, broken sediment bands and vertical faults under the rim.
+    for (let i = 0; i < p.w * 0.68; i++) {
+      const u = r() * p.w,
+        v = 2 + r() ** 2 * p.h
+      p.rect(u, v, 2 + r() * 23, 1 + r() * 2, v < 10 ? '#bd895452' : '#69422a45')
+    }
+    for (let i = 7; i < p.w; i += 13 + Math.floor(r() * 33)) {
+      const u = i + Math.floor(r() * 14 - 7)
+      p.poly([i, 0, u + 3, 12, u, 17, u + 9, 43, u - 4, 17, u, 11], crack)
+      p.line(i + 1, 1, u + 4, 11, edge)
+    }
+  }
   if (s.textures.exists('sheet-tiles')) {
     const sheet = s.textures.get('sheet-tiles')
     for (let i = 0; i < p.w; i += 64) {

@@ -32,7 +32,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       .setSize(24, kind === 'champion' ? 68 : 48)
       .setOffset(68, kind === 'champion' ? 28 : 48)
       .setFlipX(true)
-    this.hp = this.maxHp = kind === 'champion' ? 15 : kind === 'raider' ? 2 : 3
+    if (kind === 'hound') this.setSize(38, 22).setOffset(61, 74)
+    this.hp = this.maxHp = kind === 'champion' ? 15 : kind === 'raider' || kind === 'hound' ? 2 : 3
     const floor = worldScene.level.floors.find(([l, , w]) => x >= l && x < l + w)!
     this.minX = floor[0] + 11
     this.maxX = floor[0] + floor[2] - 11
@@ -51,7 +52,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.knock = 90
     this.setVelocityX(d * (this.kind === 'champion' ? 36 : 90))
     const s = this.worldScene
-    s.impact(this.x, this.y - 16, heavy)
+    s.impact(this.x, this.y - (this.kind === 'hound' ? 7 : 16), heavy)
     sound('hit')
     if (this.kind !== 'champion' && this.phase !== 'stunned') this.stun(heavy ? 360 : 160)
     if (!this.hp) {
@@ -69,7 +70,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       dist = Math.abs(dx),
       mage = this.kind === 'sorcerer',
       boss = this.kind === 'champion',
-      reach = mage ? 131 : boss ? 43 : 34
+      hound = this.kind === 'hound',
+      raider = this.kind === 'raider',
+      reach = hound ? 56 : mage ? 131 : boss ? 43 : 34
     this.timer -= dt
     this.flash -= dt
     this.knock -= dt
@@ -81,21 +84,25 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.facing = dx < 0 ? -1 : 1
       if (dist < reach && Math.abs(this.y - p.y) < 32) {
         this.phase = 'windup'
-        this.timer = boss ? 380 : mage ? 480 : 435
+        this.timer = hound ? 350 : raider ? 400 : boss ? 380 : mage ? 480 : 435
         this.connected = false
       } else if (dist < (boss ? 192 : 107) && !mage) {
-        this.setVelocityX(this.facing * (boss ? 37 : 23))
+        this.setVelocityX(this.facing * (hound ? 48 : boss ? 37 : 23))
         pose = Math.floor(t / 130) % 2 ? 'step' : 'stride'
       }
     } else if (this.phase === 'windup') {
       pose = 'coil'
-      this.glint
-        .setPosition(this.x + this.facing * (mage ? 9 : 14), this.y - (mage ? 28 : 18))
-        .setVisible(true)
-        .setAlpha(Math.floor(this.timer / 68) % 2 ? 0.58 : 1)
+      if (!hound)
+        this.glint
+          .setPosition(
+            this.x + this.facing * (raider ? 7 : mage ? 9 : 14),
+            this.y - (raider ? 31 : mage ? 28 : 18),
+          )
+          .setVisible(true)
+          .setAlpha(Math.floor(this.timer / 68) % 2 ? 0.58 : 1)
       if (this.timer <= 0) {
         this.phase = 'attack'
-        this.timer = 169
+        this.timer = hound ? 264 : 169
         if (mage) {
           s.serpent(this.x, this.y, this.facing)
           sound('serpent')
@@ -104,12 +111,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     } else if (this.phase === 'attack') {
       pose = 'thrust'
       if (!mage) {
-        this.setVelocityX(this.facing * (boss ? 103 : 78))
+        this.setVelocityX(this.facing * (hound ? 195 : boss ? 103 : 78))
         if (
           !this.connected &&
           dx * this.facing >= -7 &&
-          dist <= (boss ? 39 : 32) &&
-          Math.abs(p.y - this.y) < 18
+          dist <= (hound ? 15 : boss ? 39 : 32) &&
+          Math.abs(p.y - this.y) < (hound ? 10 : 18)
         ) {
           this.connected = true
           if (p.guard()) {

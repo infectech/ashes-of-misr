@@ -19,7 +19,7 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | A/D or left/right | Move; push the well stone by walking against it |
 | W, up or Space | Jump |
 | S or Down (Chapter I) | Crouch and creep; stand still or crouch inside tall reeds to hide |
-| E or tap (Chapter I) | Inspect the woven chest in the barge channel |
+| E or tap (Chapters I–II) | Inspect the woven chest or well-stone; hold to heave the stone, or hold and walk away to pull |
 | J, Z or left mouse (Chapters II–V) | Slash; tap again as the swing finishes to chain three hits |
 | K or X (Chapters II–V) | Parry just before a strike lands |
 | Shift or C | Dash with brief invulnerability; gold pips recharge |
@@ -35,10 +35,17 @@ Desktop play requests fullscreen when you start or resume, falling back to a fit
 
 Follow the Nile from the flooded bank through the barge channel and ruined aqueduct to the palace. The closed eye marks concealment. Hold the eye button on touchscreens to creep. A crimson beam and brass warning mark a spear target: dash away, take shelter behind a pillar or hide in papyrus. Falling in the water returns you to the most recent of three stone lanterns. The chest is optional. Reaching the palace steps records the Chronicle and unlocks Chapter II after the closing shot.
 
+## Chapter II — The Exile
+
+Cross the Canyons of Madyan, following three stone lanterns. Parry a raider just as the amber glint fades, and jump or dash when a hound springs. Gusts blow left across the gaps. A shaking bridge gives you 600 ms to jump, then returns 3.5 seconds after it falls.
+
+At the well, tap the floating prompt or press E to read the inscription. Walk against the stone or hold the prompt or E to move it. Once the spring flows, jump over the stone and follow the open path to the fire. The closing shot unlocks the Chronicle and continues the campaign into Chapter III.
+
 ## Build and verify
 
 - `npm run build` runs strict TypeScript checks and emits the static game in `dist/`. Serve that directory over HTTP, or use `npm run preview` locally.
 - `npm test` uses Playwright with installed Google Chrome to play through the Court of Iron, including a timed parry, all encounters, the shadow barrier, the champion and a reload to verify the Chronicle. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
+- `npm run test:exile` plays Chapter II end to end, including a timed parry, pause-safe crumbling bridges, dusk transition, the sealed gate, pushing and pulling the well-stone, oasis checkpoint restoration, Chronicle persistence and continuation into Chapter III.
 - `npm run test:menus` checks New Game, legacy checkpoint restoration, fullscreen, music output, mute and simulated mobile rotation. Set `CHROME_PATH` to a browser executable if needed.
 - `npm test -- all` plays the full set. Use a number from 1 to 5 in place of `all` for an individual chapter. Screenshots are written under `.playtest/`. The tests send keyboard events and read scene state without modifying player position or combat stats. The inspection handle is only enabled on the development server with `?test`.
 

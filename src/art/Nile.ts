@@ -86,7 +86,8 @@ function horizon() {
     p.rect(x, y, 8 + r() * 18, 208 - y, '#192432')
     if (i % 4 === 0) p.rect(x, y + 3, 2, 2, '#ffc477')
   }
-  for (let i = 0; i < 24; i++) palm(p, Math.round(r() * 1240), 210, 23 + Math.floor(r() * 33), '#18232b')
+  for (let i = 0; i < 24; i++)
+    palm(p, Math.round(r() * 1240), 210, 23 + Math.floor(r() * 33), '#18232b')
   return p
 }
 function bank() {
@@ -136,7 +137,10 @@ function skiff() {
   const p = new Pixels(208, 134),
     wood = '#251a1e',
     edge = '#a56735'
-  p.poly([0, 80, 17, 98, 39, 105, 171, 105, 194, 96, 207, 82, 201, 106, 179, 124, 39, 124, 10, 108], ink)
+  p.poly(
+    [0, 80, 17, 98, 39, 105, 171, 105, 194, 96, 207, 82, 201, 106, 179, 124, 39, 124, 10, 108],
+    ink,
+  )
   for (let i = 0; i < 4; i++) {
     p.rect(30 + i * 4, 107 + i * 4, 147 - i * 6, 2, wood)
     for (let j = 0; j < 8; j++) p.rect(38 + j * 17, 107 + i * 4, 2, 2, edge)
@@ -208,6 +212,19 @@ function lantern(lit: boolean) {
   p.rect(17, 0, 2, 5, gold)
   return p
 }
+export function lanternTextures(s: Phaser.Scene) {
+  if (s.textures.exists('lamp-halo')) return
+  lantern(true).save(s, 'lit')
+  lantern(false).save(s, 'unlit')
+  const light = new Pixels(134, 134)
+  radial(light, 67, 67, 67, [
+    [0, '#ffdf8cfa'],
+    [0.16, '#fda53691'],
+    [0.55, '#e8892125'],
+    [1, '#d7641200'],
+  ])
+  light.save(s, 'lamp-halo')
+}
 function arch() {
   const p = new Pixels(230, 302),
     r = rng(54)
@@ -278,8 +295,7 @@ export function nileBackdrop(s: Phaser.Scene) {
     palace().save(s, 'palace')
     arch().save(s, 'arcade')
     chest().save(s, 'woven')
-    lantern(true).save(s, 'lit')
-    lantern(false).save(s, 'unlit')
+    lanternTextures(s)
     for (let i = 0; i < 12; i++) {
       papyrus(false, i).save(s, 'reed' + i)
       papyrus(true, i).save(s, 'leaf' + i)
@@ -292,14 +308,6 @@ export function nileBackdrop(s: Phaser.Scene) {
         [1, '#abc8c800'],
       ])
     fog.save(s, 'mist')
-    const light = new Pixels(134, 134)
-    radial(light, 67, 67, 67, [
-      [0, '#ffdf8cfa'],
-      [0.16, '#fda53691'],
-      [0.55, '#e8892125'],
-      [1, '#d7641200'],
-    ])
-    light.save(s, 'lamp-halo')
   }
   for (const [name, ratio, depth] of [
     ['nile-sky', 0, -12],

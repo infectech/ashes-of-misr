@@ -20,13 +20,95 @@ export const poses = [
   'hurt',
   'dead',
   'crouch',
+  'heave',
 ] as const
 export type Pose = (typeof poses)[number]
-export const actors = ['traveler', 'raider', 'spearman', 'champion', 'sorcerer'] as const
+export const actors = ['traveler', 'raider', 'spearman', 'champion', 'sorcerer', 'hound'] as const
 export const FW = 160,
   FH = 96
+function hound(pose: Pose) {
+  const p = new Pixels(FW, FH),
+    low = pose === 'coil',
+    leap = pose === 'thrust',
+    y = low ? 88 : leap ? 84 : pose === 'breathe' ? 80 : 79,
+    snout = pose === 'hurt' ? -5 : leap ? 6 : 0,
+    fur = '#592e22',
+    light = '#bc7338'
+  for (const d of [-1, 1]) {
+    const x = 80 + d * 12
+    for (const side of [-1, 1]) {
+      const toe = x + (leap ? d * 13 : low ? -4 : 0) + side * (pose === 'stride' ? 8 : 3)
+      p.poly([x - 4, y, x + 4, y, toe + 1, 92, toe + 5, 94, toe + 5, 96, toe - 2, 96, toe - 3, 89], ink)
+      if (side === 1) p.line(x + 2, y + 4, toe, 92, fur)
+    }
+  }
+  p.poly([69, y - 4, 55, y - 2, 46, y - 9, 52, y, 59, y + 4, 70, y + 3], ink)
+  p.poly(
+    [
+      61,
+      y + 3,
+      66,
+      y - 6,
+      79,
+      y - 5,
+      87,
+      y - 10,
+      84,
+      y - 6,
+      94,
+      y - 11,
+      100,
+      y - 3,
+      95,
+      y + 8,
+      80,
+      y + 3,
+      68,
+      y + 7,
+    ],
+    ink,
+  )
+  p.poly([63, y, 67, y - 5, 81, y - 3, 92, y - 8, 87, y, 77, y - 1, 72, y + 4], fur)
+  p.line(66, y - 5, 79, y - 4, light)
+  const x = 95 + snout
+  p.poly(
+    [
+      x - 6,
+      y,
+      x - 5,
+      y - 18,
+      x + 2,
+      y - 11,
+      x + 7,
+      y - 9,
+      x + 10,
+      y - 5,
+      x + 17,
+      y - 4,
+      x + 13,
+      y + 1,
+      x + 4,
+      y + 1,
+      x + 10,
+      y + 4,
+      x + 3,
+      y + 5,
+      x - 4,
+      y + 2,
+    ],
+    ink,
+  )
+  p.poly([x - 4, y - 15, x + 5, y - 8, x + 8, y - 5, x + 4, y - 6, x - 2, y - 4], light)
+  p.line(x + 7, y - 5, x + 15, y - 4, fur)
+  p.rect(x + 4, y - 5, 3, 2, '#ffac38')
+  p.dot(x + 5, y - 5, cream)
+  p.line(x + 10, y, x + 11, y + 2, bone)
+  p.line(x - 7, y - 6, x - 3, y + 4, '#cf9341')
+  return p
+}
 // Draw the right-facing silhouette in local coordinates, anchored at the soles.
 function actor(kind: Kind | 'traveler', pose: Pose) {
+  if (kind === 'hound') return hound(pose)
   const p = new Pixels(FW, FH),
     boss = kind === 'champion',
     hero = kind === 'traveler',
@@ -35,7 +117,8 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
     run = pose === 'stride',
     low = pose === 'dash' || pose === 'crouch',
     attack = ['cut', 'rise', 'finish', 'thrust'].includes(pose),
-    lean = pose === 'hurt' ? -5 : pose === 'crouch' ? 4 : low ? 12 : attack ? 6 : 0
+    lean =
+      pose === 'hurt' ? -5 : pose === 'heave' ? 7 : pose === 'crouch' ? 4 : low ? 12 : attack ? 6 : 0
   const base = boss ? 72 : hero ? 48 : 52,
     k = base / 50,
     bob = pose === 'breathe' || pose === 'step' ? 1 : 0
@@ -73,7 +156,7 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
     line(brass, a - 2, b + 12, a + 2, b + 13)
     line(steel, a + 2, b + 4, a + 5, b + 2)
   }
-  if (hero || boss || mage) {
+  if (hero || boss || mage || kind === 'raider') {
     const wave = run ? 6 : bob * 3
     poly(
       deep,
@@ -218,6 +301,39 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
     p.disc(X(14, 47), Y(47), 4, ink)
     p.disc(X(14, 47), Y(47), 2, mage ? silk : bright)
     line(bright, 14, 53, 14, 51)
+  } else if (kind === 'raider') {
+    if (pose === 'coil') {
+      poly(bronze, 3, 25, 10, 42, 14, 59, 16, 51, 14, 40, 6, 24)
+      line(bright, 5, 25, 14, 44)
+      line(bright, 14, 44, 14, 59)
+      line(brass, 1, 32, 11, 28)
+    } else {
+      const tip = attack ? 54 : 34,
+        y = attack ? 19 : 30
+      poly(
+        brass,
+        h,
+        v,
+        h + 4,
+        v + 2,
+        tip - 10,
+        y,
+        tip - 3,
+        y + 4,
+        tip,
+        y + 11,
+        tip - 1,
+        y + 1,
+        tip - 9,
+        y - 5,
+        h + 4,
+        v - 2,
+      )
+      line(bright, h + 4, v - 2, tip - 9, y - 5)
+      line(bright, tip - 9, y - 5, tip - 1, y + 1)
+      line(cream, tip - 1, y + 1, tip, y + 11)
+      line(bright, h + 4, v + 5, h + 3, v - 5)
+    }
   } else if (soldier) {
     const l = attack ? (boss ? 51 : 60) : boss ? 42 : 47,
       y = attack ? 28 : pose === 'coil' ? 40 : 34
@@ -230,6 +346,12 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
   } else if (pose === 'crouch') {
     line(bronze, 7, 26, 13, 23)
     line(brass, 7, 27, 12, 24)
+  } else if (pose === 'heave') {
+    for (const y of [24, 34]) {
+      poly(dark, 4, 34, 9, 36, 16, y + 2, 16, y - 2, 5, 29)
+      line(brass, 8, 35, 15, y + 2)
+      line(bright, 15, y - 2, 15, y + 2)
+    }
   } else if (pose === 'guard') {
     line(steel, 10, 21, 8, 51)
     line(cream, 11, 21, 9, 51)
