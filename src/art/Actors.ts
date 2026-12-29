@@ -1,0 +1,271 @@
+import Phaser from 'phaser'
+import { Pixels, blend } from './Pixels'
+import { ink, cream, bone } from '../config'
+import type { Kind } from '../levels/levelData'
+export const poses = [
+  'idle',
+  'breathe',
+  'stride',
+  'step',
+  'jump',
+  'fall',
+  'dash',
+  'guard',
+  'cast',
+  'coil',
+  'thrust',
+  'cut',
+  'rise',
+  'finish',
+  'hurt',
+  'dead',
+] as const
+export type Pose = (typeof poses)[number]
+export const actors = ['traveler', 'raider', 'spearman', 'champion', 'sorcerer'] as const
+export const FW = 160,
+  FH = 96
+// Draw the right-facing silhouette in local coordinates, anchored at the soles.
+function actor(kind: Kind | 'traveler', pose: Pose) {
+  const p = new Pixels(FW, FH),
+    boss = kind === 'champion',
+    hero = kind === 'traveler',
+    mage = kind === 'sorcerer',
+    soldier = boss || kind === 'spearman',
+    run = pose === 'stride',
+    low = pose === 'dash',
+    attack = ['cut', 'rise', 'finish', 'thrust'].includes(pose),
+    lean = pose === 'hurt' ? -5 : low ? 12 : attack ? 6 : 0
+  const base = boss ? 72 : hero ? 48 : 52,
+    k = base / 50,
+    bob = pose === 'breathe' || pose === 'step' ? 1 : 0
+  const X = (x: number, y: number) => Math.round(80 + k * x + (lean * y) / 50),
+    Y = (y: number) => Math.round(95 - y * k * (low ? 0.59 : 1) + (bob * y) / 50)
+  const poly = (c: string, ...a: number[]) =>
+      p.poly(
+        a.map((v, i) => (i % 2 ? Y(v) : X(v, a[i + 1]))),
+        c,
+      ),
+    line = (c: string, x: number, y: number, u: number, v: number) =>
+      p.line(X(x, y), Y(y), X(u, v), Y(v), c)
+  const bright = '#ffe3a2',
+    brass = '#c78a43',
+    bronze = '#7f4830',
+    steel = '#9b9fa9',
+    dark = '#25202e',
+    shadow = '#13111b',
+    red = hero ? '#b32128' : mage ? '#703577' : boss ? '#8b2122' : '#21515a',
+    silk = hero ? '#fb5532' : mage ? '#df7db7' : boss ? '#ea5631' : '#62abab',
+    deep = blend(red, ink, 0.55)
+  if (pose === 'dead') {
+    poly(ink, -27, 0, -22, 6, 0, 7, 12, 11, 20, 8, 22, 1)
+    poly(red, -20, 4, 4, 8, 13, 6, -5, 3)
+    line(brass, 4, 7, 18, 7)
+    return p
+  }
+  const step = run || attack ? 11 : pose === 'step' ? 2 : 6
+  for (const d of [-1, 1]) {
+    const a = d * step,
+      b = (pose === 'jump' && d < 0) || (pose === 'step' && d > 0) ? 7 : 0
+    poly(ink, -5, 23, 5, 23, a + 3, b + 5, a + 7, b + 2, a + 7, b, a - 3, b, a - 2, b + 10)
+    poly(d < 0 ? dark : '#554047', d * 3, 21, a + 2, b + 14, a + 1, b + 6, a - 2, b + 5, a - 2, b + 11)
+    line(bronze, a - 2, b + 5, a + 1, b + 6)
+    line(brass, a - 2, b + 12, a + 2, b + 13)
+    line(steel, a + 2, b + 4, a + 5, b + 2)
+  }
+  if (hero || boss || mage) {
+    const wave = run ? 6 : bob * 3
+    poly(
+      deep,
+      -3,
+      41,
+      -13,
+      35,
+      -19,
+      27,
+      -27,
+      22 + wave,
+      -22,
+      21 + wave,
+      -33,
+      12 + wave,
+      -22,
+      15 + wave,
+      -26,
+      10 + wave,
+      -15,
+      13,
+      -18,
+      7,
+      -5,
+      12,
+      2,
+      30,
+    )
+    poly(
+      red,
+      -3,
+      40,
+      -12,
+      35,
+      -18,
+      26,
+      -26,
+      23 + wave,
+      -20,
+      21 + wave,
+      -28,
+      15 + wave,
+      -13,
+      21,
+      -17,
+      15,
+      -5,
+      21,
+    )
+    poly(silk, -4, 40, -12, 36, -20, 27, -13, 31, -7, 32)
+    line(silk, -21, 24 + wave, -15, 27)
+    line(red, -27, 13 + wave, -35, 10 + wave)
+    poly(
+      deep,
+      -4,
+      39,
+      -15,
+      38,
+      -25,
+      43 - wave,
+      -37,
+      39 - wave,
+      -29,
+      40 - wave,
+      -22,
+      36 - wave,
+      -15,
+      35,
+      -4,
+      35,
+    )
+    line(silk, -8, 38, -21, 41 - wave)
+    line(red, -21, 41 - wave, -34, 40 - wave)
+  }
+  poly(ink, -6, 39, 6, 38, 8, 31, 5, 24, 10, 16, 3, 14, 1, 17, -3, 13, -10, 15, -6, 25, -10, 34)
+  poly(dark, -5, 37, 4, 37, 5, 28, -4, 26, -6, 30)
+  poly(red, -4, 26, 4, 26, 7, 17, 2, 18, 0, 15, -7, 17)
+  poly(deep, -2, 24, 2, 24, -2, 15, -5, 17)
+  for (let i = 0; i < 4; i++) {
+    const y = 36 - i * 3
+    poly(soldier ? bronze : '#4d3e45', -5, y, 5, y + 1, 4, y - 1, 0, y - 3, -5, y - 1)
+    line(soldier ? brass : steel, 0, y - 2, 5, y)
+    line('#67483a', -5, y, 0, y - 2)
+  }
+  line(bronze, -5, 25, 6, 26)
+  line(brass, -5, 24, 5, 25)
+  line(bright, 2, 24, 4, 25)
+  line(brass, 4, 23, 7, 17)
+  if (mage) {
+    poly(shadow, -5, 28, 5, 28, 12, 2, 5, 4, 1, 1, -12, 2)
+    poly(deep, -4, 28, 2, 25, -3, 5, -10, 3)
+    line(silk, -1, 23, -7, 4)
+    line(brass, 3, 25, 9, 4)
+  }
+  // Visor and hood.
+  poly(ink, -8, 39, -4, 48, 0, 51, 6, 49, 9, 43, 6, 43, 5, 38, 2, 36, -4, 37)
+  poly(dark, -7, 40, -3, 48, 1, 50, 5, 48, 7, 44, 1, 45, -3, 40)
+  poly('#584052', -4, 46, 0, 50, 5, 48, 2, 48)
+  line(brass, -6, 44, -1, 50)
+  line(bright, 0, 50, 5, 48)
+  line(cream, 3, 42, 5, 42)
+  line(bronze, 2, 40, 5, 39)
+  if (soldier) {
+    poly(bronze, -7, 43, -6, 49, 1, 52, 6, 49, 7, 44, 3, 46, 0, 43, -3, 36, -7, 35)
+    poly(brass, -5, 48, 1, 52, 5, 49, 1, 49, -4, 44)
+    line(bright, -4, 49, 2, 52)
+    line(bright, -1, 44, 7, 45)
+    line(brass, 6, 45, 6, 40)
+    line(bright, -4, 41, -6, 36)
+    for (let i = 0; i < 3; i++) line(dark, -6, 44 - i * 2, -2, 43 - i * 2)
+    if (boss) {
+      poly(brass, -6, 48, -10, 57, -4, 53, -2, 61, 2, 54, 7, 58, 5, 48)
+      poly(bronze, -5, 48, -7, 54, -3, 51, -2, 57, 1, 51, 5, 54, 4, 49)
+      line(bright, -2, 60, 1, 53)
+      line(bright, -8, 56, -5, 50)
+      line(bright, 6, 57, 4, 51)
+    } else {
+      poly(red, -1, 51, -6, 55, -13, 52, -17, 44, -12, 48, -6, 50)
+      line(silk, -2, 52, -10, 53)
+    }
+  }
+  poly(red, -10, 39, -4, 41, 2, 38, 6, 39, 2, 34, -3, 35)
+  line(silk, -7, 40, 2, 37)
+  line(brass, 2, 37, 5, 39)
+  for (const d of [-1, 1]) {
+    const a = d * 7
+    poly(ink, a - 4, 34, a - 3, 38, a + 2, 37, a + 5, 31, a + 2, 27, a - 3, 28)
+    poly(soldier ? bronze : dark, a - 4, 34, a - 2, 37, a + 2, 36, a + 4, 32, a, 31)
+    line(soldier ? bright : steel, a - 3, 36, a + 2, 36)
+    line(brass, a - 4, 33, a + 2, 31)
+    line(bronze, a - 2, 30, a + 2, 29)
+  }
+  const h = attack ? 13 : pose === 'coil' ? 2 : 9,
+    v = attack ? 29 : 25
+  poly(dark, 5, 32, 9, 33, h + 2, v, h - 1, v - 2, 5, 26)
+  line(brass, 9, 32, h + 1, v + 1)
+  line(bright, h - 2, v, h + 2, v + 1)
+  if (mage || pose === 'cast') {
+    line(bronze, 11, 2, 14, 47)
+    line(bright, 12, 2, 15, 47)
+    p.disc(X(14, 47), Y(47), 5, bronze)
+    p.disc(X(14, 47), Y(47), 4, ink)
+    p.disc(X(14, 47), Y(47), 2, mage ? silk : bright)
+    line(bright, 14, 53, 14, 51)
+  } else if (soldier) {
+    const l = attack ? (boss ? 51 : 60) : boss ? 42 : 47,
+      y = attack ? 28 : pose === 'coil' ? 40 : 34
+    line(bronze, -19, 20, l - 7, y - 1)
+    line(bright, -19, 21, l - 7, y)
+    poly(steel, l - 13, y + 3, l, y + 1, l - 10, y - 3, l - 13, y - 2, l - 10, y)
+    line(cream, l - 12, y + 2, l, y + 1)
+    line(brass, l - 15, y + 2, l - 15, y - 3)
+    line(bronze, l - 16, y + 2, l - 16, y - 3)
+  } else if (pose === 'guard') {
+    line(steel, 10, 21, 8, 51)
+    line(cream, 11, 21, 9, 51)
+    line(brass, 5, 27, 15, 27)
+  } else {
+    const u = attack ? 47 : 33,
+      w = pose === 'rise' ? 49 : attack ? 28 : 33
+    poly(steel, h, v, h + 3, v + 3, u - 6, w, u, w + 5, u - 3, w - 1, u - 9, w - 3)
+    line(cream, h + 3, v + 3, u - 6, w)
+    line(cream, u - 6, w, u, w + 5)
+    line(brass, h + 1, v + 5, h + 4, v - 3)
+    line(bright, h, v + 5, h + 2, v + 5)
+  } // Pick up a warm edge light from the western sky.
+  const mask = p.c.getImageData(0, 0, FW, FH).data
+  for (let y = 0; y < FH; y++)
+    for (let x = 1; x < FW; x++) {
+      const i = (y * FW + x) * 4
+      if (mask[i + 3] && !mask[i - 1] && !mask[i + 3 - FW * 4] && y < 88)
+        p.dot(x, y, hero ? '#ffac59' : '#d59449')
+    }
+  return p
+}
+export function makeActors(s: Phaser.Scene) {
+  for (const kind of actors)
+    for (const [i, pose] of poses.entries()) {
+      const key = kind + '-' + pose
+      const sheet = 'sheet-' + kind
+      let p: Pixels
+      if (s.textures.exists(sheet) && s.textures.get(sheet).has(String(i))) {
+        const f = s.textures.getFrame(sheet, i)
+        p = new Pixels(FW, FH)
+        p.c.drawImage(f.source.image as HTMLImageElement, f.cutX, f.cutY, FW, FH, 0, 0, FW, FH)
+      } else p = actor(kind, pose)
+      p.save(s, key)
+      if (kind !== 'traveler') {
+        const flash = new Pixels(FW, FH)
+        flash.paint(p, 0, 0)
+        flash.c.globalCompositeOperation = 'source-in'
+        flash.rect(0, 0, FW, FH, bone)
+        flash.save(s, key + '-flash')
+      }
+    }
+}

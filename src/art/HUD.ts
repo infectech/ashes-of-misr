@@ -1,0 +1,201 @@
+import Phaser from 'phaser'
+import { Pixels } from './Pixels'
+import { image, jewel, circle, bronze, frame, type } from './Finish'
+import { ink, cream, gold } from '../config'
+import type { GameScene } from '../scenes/GameScene'
+import type { Player } from '../entities/Player'
+import type { Enemy } from '../entities/Enemy'
+function status(hp: number, charges: number, lit: boolean) {
+  const p = new Pixels(176, 52)
+  frame(p, 20, 10, 143, 18)
+  p.rect(32, 15, 125, 8, '#391b21')
+  for (let i = 0; i < hp; i++)
+    for (let j = 0; j < 8; j++)
+      p.rect(
+        36 + i * 20,
+        15 + j,
+        19,
+        1,
+        ['#af754b', '#fff4cb', '#fff7df', '#ecdcb3', '#dfca9e', '#d5b78f', '#bb8c61', '#89553d'][j],
+      )
+  for (let i = 0; i < 3; i++) {
+    const x = 39 + i * 24
+    p.poly([x, 29, x + 24, 29, x + 19, 37, x + 4, 37], bronze[2])
+    p.poly([x + 2, 30, x + 22, 30, x + 18, 36, x + 5, 36], ink)
+    if (i < charges) {
+      p.poly([x + 4, 31, x + 20, 31, x + 17, 35, x + 6, 35], gold)
+      p.rect(x + 6, 31, 13, 1, cream)
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    p.line(112, 29 + i * 2, 144 - i * 7, 29 + i * 2, bronze[3 - i])
+    p.dot(145 - i * 7, 29 + i * 2, cream)
+  }
+  jewel(p, 163, 19, 7)
+  jewel(p, 93, 9, 5)
+  p.line(43, 8, 142, 8, bronze[1])
+  p.disc(23, 22, 21, ink)
+  for (const rad of [20, 18, 15, 13]) circle(p, 23, 22, rad, bronze[(rad % 3) + 1])
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6
+    jewel(p, Math.round(23 + Math.cos(a) * 18), Math.round(22 + Math.sin(a) * 18), i % 3 ? 2 : 4)
+  }
+  const c = lit ? '#ffcc60' : '#805d46'
+  p.rect(22, 17, 2, 16, c)
+  p.rect(18, 21, 10, 2, c)
+  circle(p, 23, 15, 4, c)
+  p.disc(23, 15, 2, lit ? cream : bronze[1])
+  p.line(19, 28, 23, 33, c)
+  p.line(23, 33, 27, 28, c)
+  p.dot(23, 35, cream)
+  jewel(p, 23, 44, 5)
+  return p
+}
+function bossBar(hp: number, max: number) {
+  const p = new Pixels(272, 48)
+  const name = type('Royal Champion', 16, 2, cream, gold, true)
+  p.paint(name, (272 - name.w) / 2, 0)
+  frame(p, 17, 20, 238, 13)
+  for (let i = 0; i < 6; i++)
+    p.rect(
+      22,
+      23 + i,
+      Math.round((228 * hp) / max),
+      1,
+      ['#7c1923', '#ff8a59', '#d54035', '#b52a2c', '#982329', '#6d1a21'][i],
+    )
+  for (const d of [-1, 1]) {
+    const x = 136 + d * 118
+    jewel(p, x, 26, 9)
+    for (let i = 0; i < 4; i++)
+      p.line(x + d * 3, 23 + i * 2, x + d * (17 - i * 3), 15 + i * 4, bronze[4 - i])
+    p.line(x, 34, x - d * 93, 34, bronze[1])
+    p.line(x, 35, x - d * 30, 37, bronze[2])
+  }
+  jewel(p, 136, 35, 6)
+  return p
+}
+const actions = ['left', 'right', 'Space', 'KeyJ', 'KeyK', 'KeyC', 'KeyL', 'pause'] as const
+type Action = (typeof actions)[number]
+export function control(a: Action) {
+  const p = new Pixels(48, 48)
+  p.disc(24, 24, 22, '#140f19')
+  circle(p, 24, 24, 21, '#ffca72')
+  circle(p, 24, 24, 19, '#995631')
+  for (let i = 0; i < 4; i++)
+    jewel(
+      p,
+      Math.round(24 + 21 * Math.sin((i * Math.PI) / 2)),
+      Math.round(24 + 21 * Math.cos((i * Math.PI) / 2)),
+      2,
+    )
+  const c = '#ffe1a0'
+  switch (a) {
+    case 'left':
+    case 'right':
+    case 'KeyC': {
+      const d = a === 'left' ? -1 : 1
+      for (const x of a === 'KeyC' ? [19, 27] : [24])
+        p.poly([x - d * 6, 14, x + d * 5, 24, x - d * 6, 35, x - d * 6, 30, x + d, 24, x - d * 6, 18], c)
+      break
+    }
+    case 'pause':
+      p.rect(17, 15, 4, 18, c)
+      p.rect(27, 15, 4, 18, c)
+      break
+    case 'Space':
+      p.poly([13, 25, 24, 13, 35, 25, 26, 21, 26, 34, 22, 34, 22, 21], c)
+      break
+    case 'KeyJ':
+      p.poly([18, 27, 31, 14, 36, 12, 34, 18, 21, 30], c)
+      p.line(14, 23, 25, 34, c)
+      p.line(20, 28, 14, 34, c)
+      p.disc(14, 34, 2, c)
+      break
+    case 'KeyK':
+      p.poly([14, 17, 24, 13, 34, 17, 32, 29, 24, 36, 16, 29], c)
+      p.poly([17, 19, 24, 16, 31, 19, 29, 28, 24, 33, 19, 28], ink)
+      p.rect(23, 18, 2, 13, c)
+      break
+    case 'KeyL':
+      circle(p, 24, 17, 5, c)
+      p.rect(23, 22, 2, 14, c)
+      p.rect(17, 24, 14, 2, c)
+      break
+  }
+  return p
+}
+export class HUD {
+  health: Phaser.GameObjects.Image
+  boss: Phaser.GameObjects.Image
+  constructor(public s: GameScene) {
+    control('pause').save(s, 'pause')
+    image(s, 305, 14, 'pause').setScrollFactor(0).setDepth(106).setScale(0.36)
+    this.health = image(s, 4, 3, 'pause').setOrigin(0).setScrollFactor(0).setDepth(105)
+    this.boss = image(s, 160, 5, 'pause').setOrigin(0.5, 0).setScrollFactor(0).setDepth(105)
+  }
+  draw(p: Player, boss?: Enemy) {
+    const lit = this.s.chapter >= 2 && p.relic <= 0,
+      key = ['relic', lit, p.hp, p.charges].join('-')
+    if (!this.s.textures.exists(key)) status(p.hp, p.charges, lit).save(this.s, key)
+    this.health.setTexture(key)
+    this.boss.setVisible(!!boss)
+    if (boss) {
+      const k = 'champion-bar-' + boss.hp
+      if (!this.s.textures.exists(k)) bossBar(boss.hp, boss.maxHp).save(this.s, k)
+      this.boss.setTexture(k)
+    }
+  }
+}
+export class Touch {
+  buttons = new Map<Action, Phaser.GameObjects.Image>()
+  pressed = new Map<number, Action>()
+  constructor(public s: GameScene) {
+    const positions = [
+      [19, 159],
+      [51, 159],
+      [298, 123],
+      [296, 157],
+      [264, 157],
+      [233, 157],
+      [266, 123],
+    ]
+    positions.forEach(([x, y], i) => {
+      const a = actions[i]
+      if (a === 'KeyL' && s.chapter < 2) return
+      const key = 'pad-' + a
+      if (!s.textures.exists(key)) control(a).save(s, key)
+      const button = image(s, x, y, key)
+        .setScrollFactor(0)
+        .setDepth(123)
+        .setScale(0.64)
+        .setAlpha(0.5)
+        .setInteractive()
+      this.buttons.set(a, button)
+      button.on('pointerdown', (p: Phaser.Input.Pointer) => {
+        if (s.ended || s.paused) return
+        this.pressed.set(p.id, a)
+        button.setAlpha(1)
+        s.hero.command(a)
+      })
+    })
+    const up = (p: Phaser.Input.Pointer) => {
+      const a = this.pressed.get(p.id)
+      this.pressed.delete(p.id)
+      if (a && !this.held(a)) this.buttons.get(a)?.setAlpha(0.5)
+    }
+    s.input.on('pointerup', up)
+    s.input.on('pointerupoutside', up)
+    s.input.on('gameout', () => this.reset())
+    s.game.events.on('blur', this.reset, this)
+    s.events.once('shutdown', () => s.game.events.off('blur', this.reset, this))
+  }
+  reset() {
+    this.pressed.clear()
+    this.buttons.forEach((b) => b.setAlpha(0.5))
+  }
+  held(a: Action) {
+    for (const k of this.pressed.values()) if (a === k) return true
+    return false
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "ashes-of-misr",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node tests/playthrough.mjs"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.0",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.4"
+  }
+}

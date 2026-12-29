@@ -1,0 +1,471 @@
+import { camera, image, vignette } from '../art/Finish'
+import { HUD, Touch } from '../art/HUD'
+import Phaser from 'phaser'
+import { Player } from '../entities/Player'
+import { Enemy } from '../entities/Enemy'
+import { levels, roman, type Level } from '../levels/levelData'
+import { finish, state, start } from '../state/GameState'
+import { scenery, terrain, torch } from '../art/World'
+import { label } from '../art/Font'
+import { gold, bone, cream } from '../config'
+import { sound } from '../utils/AudioSynth'
+import { hotkeys, mute, instructions } from './TitleScene'
+import { Weather } from './Weather'
+
+type Gate = { wall: Phaser.GameObjects.Rectangle; glow: Phaser.GameObjects.Graphics }
+type Snake = { x: number; y: number; dir: number; art: Phaser.GameObjects.Graphics }
+export class GameScene extends Phaser.Scene {
+  chapter = 3
+  level!: Level
+  hero!: Player
+  foes: Enemy[] = []
+  gates: Gate[] = []
+  snakes: Snake[] = []
+  weather!: Weather
+  hud!: HUD
+  touch?: Touch
+  message?: Phaser.GameObjects.Container
+  shown = 0
+  clock = 0
+  freeze = 0
+  paused = false
+  ended = false
+  menu?: Phaser.GameObjects.Container
+  victory = false
+  pauseIcon!: Phaser.GameObjects.Zone
+  lastWind = 0
+  panelActions: [string, () => void][] = []
+  panelChoice = 0
+  buttonLabels: Phaser.GameObjects.Image[] = []
+  constructor() {
+    super('game')
+  }
+  create() {
+    this.time.paused = false
+    this.tweens.resumeAll()
+    this.physics.resume()
+    this.chapter = state.chapter
+    this.level = levels[this.chapter]
+    const l = this.level
+    this.foes = []
+    this.gates = []
+    this.snakes = []
+    this.shown = this.clock = this.freeze = this.lastWind = 0
+    this.paused = this.ended = this.victory = false
+    this.message = this.menu = undefined
+    scenery(this, this.chapter)
+    const checkpoint = l.floors.find(([x]) => x === state.checkpoint) ?? l.floors[0]
+    this.hero = new Player(this, checkpoint[0] + (checkpoint[0] === 0 ? 42 : 13), checkpoint[1] - 1)
+    this.weather = new Weather(this)
+    const solids = this.physics.add.staticGroup()
+    for (const [x, y, w, weak] of l.floors) {
+      const height = weak || this.chapter === 2 ? 14 : l.height - y + 20
+      const obj = image(
+        this,
+        x + w / 2,
+        y + height / 2,
+        terrain(this, this.chapter, x, w, height, weak),
+      ).setDepth(4)
+      solids.add(obj)
+      const body = obj.body as Phaser.Physics.Arcade.StaticBody
+      if (this.chapter === 2) {
+        body.checkCollision.down = body.checkCollision.left = body.checkCollision.right = false
+      }
+      if (weak) {
+        let falling = false
+        this.physics.add.collider(this.hero, obj, () => {
+          if (falling || !this.hero.body.blocked.down) return
+          falling = true
+          this.tweens.add({ targets: obj, alpha: 0.52, duration: 70, repeat: 4, yoyo: true })
+          this.time.delayedCall(720, () => {
+            this.dust(x + w / 2, y)
+            body.enable = false
+            obj.setVisible(false)
+            this.time.delayedCall(2400, () => {
+              body.enable = true
+              obj.setVisible(true)
+              falling = false
+            })
+          })
+        })
+      }
+      if (this.chapter === 3 && !weak) {
+        torch(this, x + 20, y)
+        if (w > 145) torch(this, x + w - 22, y)
+      }
+      if (this.chapter === 0) {
+        for (let i = 0; i < 10; i++) {
+          const a = x + Math.floor(Math.random() * w)
+          this.add.rectangle(a, y - 6, 1, 14, 0x273c34)
+          this.add.rectangle(a, y - 14, 3, 6, 0x996040)
+        }
+      }
+    }
+    this.physics.add.collider(this.hero, solids)
+    for (const [kind, x, y] of l.enemies) {
+      if (x < checkpoint[0]) continue
+      const e = new Enemy(this, kind, x, y)
+      this.foes.push(e)
+      this.physics.add.collider(e, solids)
+    }
+    for (const x of l.gates) {
+      if (x < checkpoint[0]) continue
+      const y = l.floors.find(([a, , w]) => x >= a && x < a + w)![1]
+      const wall = this.add.rectangle(x, y - 46, 10, 92, 0x201427, 0.94).setDepth(7)
+      this.physics.add.existing(wall, true)
+      this.physics.add.collider(this.hero, wall)
+      this.gates.push({ wall, glow: this.add.graphics().setDepth(8) })
+    }
+    // Zoom from the upper left. Phaser's clamp uses the viewport midpoint,
+    // so offset its bounds by half the difference in viewport and world sizes.
+    const cam = camera(this)
+    cam.setBounds(160, 90, l.width, l.height)
+    cam.roundPixels = true
+    if (this.chapter !== 4) cam.startFollow(this.hero, true, 0.14, 0.16, 115, 115)
+    cam.setScroll(cam.clampX(this.hero.x - 115), cam.clampY(this.hero.y - 115))
+    vignette(this)
+    this.hud = new HUD(this)
+    this.touch =
+      matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+        ? new Touch(this)
+        : undefined
+    this.pauseIcon = this.add
+      .zone(305, 13, 24, 22)
+      .setScrollFactor(0)
+      .setDepth(150)
+      .setInteractive({ useHandCursor: true })
+    this.pauseIcon.on('pointerdown', () => this.pauseGame())
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (!this.paused && !this.ended && !p.wasTouch && p.leftButtonDown() && (p.x < 584 || p.y > 52))
+        this.hero.command('KeyJ')
+    })
+    hotkeys(this, (k) => {
+      if (k === 'KeyM') {
+        mute()
+        return
+      }
+      if (this.menu) {
+        if (['ArrowUp', 'KeyW', 'ArrowDown', 'KeyS'].includes(k)) {
+          this.selectButton(this.panelChoice + (['ArrowUp', 'KeyW'].includes(k) ? -1 : 1))
+          sound('step')
+          return
+        }
+        if (['Enter', 'Space'].includes(k)) {
+          this.panelActions[this.panelChoice][1]()
+          return
+        }
+      }
+      if (this.ended) {
+        if (!this.menu) return
+        if (k === 'KeyC' && this.victory) this.scene.start('chronicles')
+        if (k === 'Escape') this.scene.start('title')
+        return
+      }
+      if (k === 'Escape' || k === 'KeyP') {
+        this.pauseGame()
+        return
+      }
+      if (this.paused) {
+        if (k === 'KeyR') this.restart()
+        if (k === 'KeyQ') this.scene.start('title')
+        return
+      }
+      this.hero.command(k)
+    })
+    while (this.shown < l.captions.length && l.captions[this.shown][0] < checkpoint[0]) this.shown++
+    this.caption(roman[this.chapter] + '   ' + l.name + '\n' + l.place, 1600)
+    sound('wind')
+    this.drawHud()
+  }
+  restart() {
+    start(this.chapter)
+    this.scene.restart()
+  }
+  proceed() {
+    if (this.victory && this.chapter === 4) this.scene.start('chronicles')
+    else this.scene.restart()
+  }
+  pauseGame() {
+    if (this.ended) return
+    this.touch?.reset()
+    this.paused = !this.paused
+    this.pauseIcon.setActive(!this.paused)
+    if (this.paused) {
+      this.physics.pause()
+      this.time.paused = true
+      this.tweens.pauseAll()
+      this.panel('Paused', instructions, [
+        ['Resume', () => this.pauseGame()],
+        ['Restart chapter', () => this.restart()],
+        ['Title screen', () => this.scene.start('title')],
+      ])
+    } else {
+      this.menu?.destroy()
+      this.menu = undefined
+      this.time.paused = false
+      this.tweens.resumeAll()
+      if (!this.freeze) this.physics.resume()
+    }
+  }
+  selectButton(index: number) {
+    const n = this.panelActions.length
+    this.panelChoice = (index + n) % n
+    this.buttonLabels.forEach((a, i) => a.setAlpha(i === this.panelChoice ? 1 : 0.58))
+  }
+  panel(heading: string, lines: string[], buttons: [string, () => void][]) {
+    this.panelActions = buttons
+    this.buttonLabels = []
+    const c = (this.menu = this.add.container(0, 0).setScrollFactor(0).setDepth(200))
+    c.add(this.add.rectangle(160, 90, 320, 180, 0x12101a, 0.88))
+    c.add(label(this, 160, 17, heading, gold, 3))
+    lines.forEach((l, i) => c.add(label(this, 160, 43 + 13 * i, l, cream)))
+    buttons.forEach(([t, action], i) => {
+      const a = label(this, 160, 105 + 21 * i, t, gold, 2).setInteractive({ useHandCursor: true })
+      this.buttonLabels.push(a)
+      a.on('pointerover', () => this.selectButton(i))
+      a.on('pointerdown', action)
+      c.add(a)
+    })
+    this.selectButton(0)
+  }
+  die() {
+    if (this.ended) return
+    this.ended = true
+    this.physics.pause()
+    this.hero.mode = 'Dead'
+    this.hero.pose('dead')
+    this.hero.setAlpha(1)
+    this.time.delayedCall(480, () =>
+      this.panel(
+        'Fallen',
+        ['The road is not yet lost.'],
+        [
+          ['Retry', () => this.proceed()],
+          ['Title screen', () => this.scene.start('title')],
+        ],
+      ),
+    )
+  }
+  win() {
+    if (this.ended) return
+    this.ended = this.victory = true
+    finish(this.chapter)
+    this.physics.pause()
+    this.hero.pose('idle')
+    this.hero.setAlpha(1)
+    this.drawHud()
+    sound('chime')
+    this.time.delayedCall(620, () =>
+      this.panel(
+        'Chapter complete',
+        [roman[this.chapter] + '   ' + this.level.name, 'Chronicle unlocked'],
+        [
+          [this.chapter === 4 ? 'Read the chronicles' : 'Next chapter', () => this.proceed()],
+          [
+            this.chapter === 4 ? 'Play again' : 'Chronicles',
+            () => (this.chapter === 4 ? this.restart() : this.scene.start('chronicles')),
+          ],
+          ['Title screen', () => this.scene.start('title')],
+        ],
+      ),
+    )
+  }
+  caption(text: string, duration = 2950) {
+    if (this.message) {
+      this.tweens.killTweensOf(this.message)
+      this.message.destroy()
+    }
+    const c = (this.message = this.add.container(0, 0).setScrollFactor(0).setDepth(100).setAlpha(0))
+    const lines = text.split('\n')
+    if (this.touch) c.y = -118
+    c.add(this.add.rectangle(160, 163, 320, lines.length === 1 ? 16 : 28, 0x0b0910, 0.74))
+    lines.forEach((l, i) =>
+      c.add(label(this, 160, lines.length === 1 ? 159 : 153 + i * 12, l, i === 0 ? cream : bone)),
+    )
+    this.tweens.add({ targets: c, alpha: 1, duration: 220, hold: duration, yoyo: true })
+  }
+  dust(x: number, y: number) {
+    for (let i = 0; i < 7; i++) {
+      const obj = this.add.rectangle(x, y, 2 + (i % 3), 1, 0xd58b51).setDepth(14)
+      this.tweens.add({
+        targets: obj,
+        x: x + Math.random() * 22 - 11,
+        y: y - Math.random() * 10,
+        alpha: 0,
+        duration: 180 + Math.random() * 180,
+        onComplete: () => obj.destroy(),
+      })
+    }
+  }
+  impact(x: number, y: number, heavy: boolean) {
+    this.cameras.main.shake(heavy ? 100 : 65, 0.0025)
+    if (heavy) {
+      this.freeze = 56
+      this.physics.pause()
+    }
+    for (let i = 0; i < (heavy ? 14 : 6); i++) {
+      const a = Math.random() * 6.28,
+        d = 6 + Math.random() * 15
+      const o = this.add
+        .rectangle(x, y, heavy ? 4 : 2, 1, i % 2 ? 0xffb135 : 0xfff1c1)
+        .setRotation(a)
+        .setDepth(16)
+      this.tweens.add({
+        targets: o,
+        x: x + Math.cos(a) * d,
+        y: y + Math.sin(a) * d,
+        alpha: 0,
+        duration: 210,
+        onComplete: () => o.destroy(),
+      })
+    }
+  }
+  slash(combo: number) {
+    const p = this.hero,
+      dir = p.facing,
+      a = this.add
+        .graphics()
+        .setPosition(p.x, p.y - 10)
+        .setScale(dir, combo === 2 ? -1 : 1)
+        .setDepth(13)
+    for (let j = -13; j <= 10; j++) {
+      const u = Math.round(Math.sqrt(196 - j * j) * 1.55)
+      a.fillStyle(combo === 3 ? 0xffbf4f : 0xffefce).fillRect(u + 3, j, 1 + Math.floor((j + 14) / 7), 1)
+    }
+    this.tweens.add({ targets: a, alpha: 0, duration: 125, onComplete: () => a.destroy() })
+    for (const e of this.foes) {
+      const dx = (e.x - p.x) * dir
+      if (e.active && dx >= -8 && dx <= 33 && Math.abs(e.y - p.y) < 25)
+        e.damage(combo === 3 ? 3 : 1, dir, combo === 3)
+    }
+  }
+  pulse() {
+    const p = this.hero,
+      x = p.x,
+      y = p.y - 12
+    const ring = this.add.circle(x, y, 9, 0xffc346, 0.19).setStrokeStyle(1, 0xffe89a).setDepth(15)
+    this.tweens.add({
+      targets: ring,
+      scale: 7,
+      alpha: 0,
+      duration: 320,
+      onComplete: () => ring.destroy(),
+    })
+    for (const gate of this.gates)
+      if (gate.wall.active && Math.abs(gate.wall.x - x) < 64 && Math.abs(gate.wall.y + 46 - p.y) < 54) {
+        this.impact(gate.wall.x, y, true)
+        gate.wall.destroy()
+        gate.glow.destroy()
+      }
+    for (const e of this.foes)
+      if (e.active && e.kind === 'sorcerer' && Math.abs(e.x - x) < 64) {
+        e.stun(900)
+        e.damage(2, e.x > x ? 1 : -1, true)
+      }
+    for (const n of this.snakes) if (Math.abs(n.x - x) < 64) n.art.destroy()
+  }
+  serpent(x: number, y: number, dir: number) {
+    this.snakes.push({ x, y, dir, art: this.add.graphics().setDepth(10) })
+  }
+  projectiles(dt: number) {
+    const p = this.hero
+    this.snakes = this.snakes.filter((n) => {
+      if (!n.art.active) return false
+      n.x += n.dir * dt * 0.09
+      const g = n.art.clear()
+      for (let i = 0; i < 16; i++) {
+        const u = Math.round(n.x - i * n.dir),
+          v = Math.round(n.y - 5 + 2 * Math.sin(i * 0.54 + this.clock * 0.016))
+        g.fillStyle(0x210f2a).fillRect(u, v, 2, 4)
+        g.fillStyle(i === 1 ? 0xffb43c : 0xcd68af).fillRect(u, v, 1, 1)
+      }
+      if (Math.abs(n.x - p.x) < 7 && Math.abs(n.y - p.y) < 16) {
+        if (!p.guard()) p.hurt(n.dir)
+        n.art.destroy()
+        return false
+      }
+      if (Math.abs(n.x - p.x) > 350) {
+        n.art.destroy()
+        return false
+      }
+      return true
+    })
+  }
+  drawHud() {
+    this.hud.draw(
+      this.hero,
+      this.foes.find((e) => e.active && e.activeBoss),
+    )
+  }
+  update(_: number, delta: number) {
+    if (this.paused || this.ended) return
+    const dt = Math.min(45, delta)
+    if (this.freeze > 0) {
+      this.freeze = Math.max(0, this.freeze - dt)
+      if (!this.freeze) this.physics.resume()
+      return
+    }
+    this.clock += dt
+    const p = this.hero,
+      l = this.level
+    if (this.clock - this.lastWind > 6500) {
+      sound(this.chapter === 3 && Math.random() < 0.45 ? 'thunder' : 'wind')
+      this.lastWind = this.clock
+    }
+    if (p.x < 6) p.setX(6)
+    if (p.x > l.width - 6) p.setX(l.width - 6)
+    if (p.y > l.height + 14 || p.y > this.cameras.main.scrollY + 202) {
+      this.die()
+      return
+    }
+    p.tick(dt, this.clock)
+    for (const e of this.foes) if (e.active && !this.ended) e.tick(dt, this.clock)
+    if (this.ended) return
+    this.projectiles(dt)
+    this.weather.tick(this.clock)
+    this.drawHud()
+    for (const { wall, glow } of this.gates)
+      if (wall.active) {
+        glow.clear()
+        for (let j = 0; j < 90; j++) {
+          const x = wall.x + Math.round(Math.sin(this.clock * 0.006 + j * 0.17) * 4)
+          glow.fillStyle(j % 4 ? 0xb75cb4 : 0xffcc67).fillRect(x, wall.y + 44 - j, 2, 1)
+        }
+        if (Math.abs(wall.x - p.x) < 64) {
+          glow.fillStyle(0x12101a).fillRect(wall.x - 7, wall.y - 1, 15, 16)
+          glow.lineStyle(1, 0xffbf58).strokeRect(wall.x - 7, wall.y - 1, 15, 16)
+          glow
+            .fillStyle(0xffbf58)
+            .fillRect(wall.x - 2, wall.y + 3, 1, 7)
+            .fillRect(wall.x - 2, wall.y + 9, 5, 1)
+        }
+      }
+    if (
+      this.shown < l.captions.length &&
+      p.x >= l.captions[this.shown][0] &&
+      this.clock > 1600 &&
+      (this.shown === 0 || this.clock > 4100)
+    ) {
+      this.caption(l.captions[this.shown++][1])
+    }
+    if (!this.ended && this.chapter !== 4 && p.body.blocked.down) {
+      const safe = l.floors.find(
+        ([x, y, w, weak]) =>
+          !weak &&
+          w >= 62 &&
+          x > state.checkpoint &&
+          p.x >= x + 5 &&
+          p.x < x + w - 4 &&
+          Math.abs(y - p.y) < 2,
+      )
+      if (safe) start(this.chapter, safe[0])
+    }
+    if (
+      this.chapter !== 3 &&
+      p.x >= l.width - 22 &&
+      p.y <= l.exit + 2 &&
+      !this.gates.some((g) => g.wall.active)
+    )
+      this.win()
+  }
+}

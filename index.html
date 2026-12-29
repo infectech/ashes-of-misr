@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <meta name="theme-color" content="#12101a" />
+    <title>Ashes of Misr</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle fill='%23e8a848' cx='8' cy='8' r='7'/%3E%3Cpath fill='%2312101a' d='M1 12L8 4L15 12Z'/%3E%3C/svg%3E"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      html,
+      #game {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #12101a;
+        touch-action: none;
+        user-select: none;
+      }
+      canvas {
+        display: block;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        image-rendering: pixelated;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="game"
+      aria-label="Ashes of Misr. Use arrow keys and Enter to select. Press Escape to pause and view controls."
+    ></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,200 @@
+import { camera, image, vignette } from '../art/Finish'
+import { banner } from '../art/World'
+import Phaser from 'phaser'
+import { gold, cream, bone } from '../config'
+import { state, persist, start } from '../state/GameState'
+import { label } from '../art/Font'
+import { sound } from '../utils/AudioSynth'
+import { levels, roman } from '../levels/levelData'
+export function motes(s: Phaser.Scene, n = 48) {
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * 345,
+      y = Math.random() * 210
+    const m = s.add
+      .rectangle(x, y, i % 8 ? 1 : 2, 1, i % 3 ? 0xf8a541 : 0xf75b28)
+      .setDepth(75)
+      .setAlpha(0.4 + Math.random() * 0.55)
+      .setScrollFactor(0)
+    s.tweens.add({
+      targets: m,
+      x: x - 45,
+      y: y - 65,
+      alpha: 0,
+      delay: 0,
+      duration: 3300 + Math.random() * 5200,
+      repeat: -1,
+      onRepeat: () => {
+        m.setPosition(Math.random() * 350, 30 + Math.random() * 190)
+      },
+    })
+  }
+}
+export function hotkeys(s: Phaser.Scene, handler: (key: string) => void) {
+  const k = s.input.keyboard!
+  const seen = new WeakSet<KeyboardEvent>()
+  const event = (e: KeyboardEvent) => {
+    if (!seen.has(e) && !e.repeat) {
+      seen.add(e)
+      handler(e.code)
+    }
+  }
+  k.on('keydown', event)
+  s.events.once('shutdown', () => k.off('keydown', event))
+}
+export function mute() {
+  state.sound = !state.sound
+  persist()
+  sound('chime')
+}
+export class TitleScene extends Phaser.Scene {
+  constructor() {
+    super('title')
+  }
+  create() {
+    camera(this)
+    image(this, 0, 0, 'title-art').setOrigin(0)
+    vignette(this)
+    banner(this, 288, -8, 0).setDepth(0)
+    const hero = this.add.image(224, 71, 'hero0').setOrigin(0).setDepth(1)
+    this.time.addEvent({
+      delay: 130,
+      loop: true,
+      callback: () => hero.setTexture('hero' + (Math.floor(this.time.now / 130) % 8)),
+    })
+    motes(this, 72)
+    const shimmer = this.add.rectangle(305, 60, 2, 100, 0xff9334, 0.08)
+    this.tweens.add({ targets: shimmer, alpha: 0.25, yoyo: true, repeat: -1, duration: 660 })
+    const light = this.add.circle(238, 78, 5, 0xffab35, 0.16)
+    this.tweens.add({ targets: light, alpha: 0.45, yoyo: true, repeat: -1, duration: 470 })
+    const x = 96
+    const contents = this.add.container(0, 0).setDepth(100)
+    let select = 0,
+      mode = 'home'
+    let choices: Phaser.GameObjects.Zone[] = []
+    const open = (m: string, idx = 0) => {
+      mode = m
+      select = idx
+      choices.forEach((z) => z.destroy())
+      choices = []
+      const rows =
+        m === 'home'
+          ? [state.checkpoint ? 'Continue' : 'Play', 'Chronicles', 'Level Select']
+          : levels.map((l) => l.name).concat('Back')
+      const cy = (i: number) => (m === 'home' ? 107 + i * 18 : 47 + i * 20)
+      const draw = () => {
+        contents.removeAll(true)
+        const add = (obj: Phaser.GameObjects.GameObject) => contents.add(obj)
+        if (m === 'home') {
+          add(image(this, x, 6, 'seal').setOrigin(0.5, 0))
+        } else {
+          add(this.add.rectangle(x, 87, 174, 155, 0x12101a, 0.87))
+          add(label(this, x, 19, 'Level select', gold, 3))
+          add(this.add.rectangle(x, 34, 123, 1, 0x80442f))
+        }
+        rows.forEach((t, i) => {
+          const y = cy(i),
+            on = i === select
+          const txt = label(
+            this,
+            x,
+            y,
+            m === 'home' || i === 5 ? t : roman[i] + '   ' + t,
+            on ? '#ffc65f' : bone,
+            m === 'home' ? 2 : 1,
+          )
+          add(txt)
+          if (on) {
+            for (const dir of [-1, 1]) {
+              const a = x + dir * (Math.ceil(txt.displayWidth / 2) + 8)
+              add(this.add.rectangle(a, y + 3, 5, 1, 0xffb746))
+              add(this.add.rectangle(a - dir, y + 3, 3, 3, 0xffb746))
+              add(this.add.rectangle(a - dir * 2, y + 3, 1, 5, 0xffb746))
+              add(this.add.rectangle(a + dir * 10, y + 3, 10, 1, 0x97502f))
+            }
+          } else if (m !== 'home' && state.cleared.includes(i))
+            add(this.add.rectangle(24, y + 3, 3, 3, 0xfeb347))
+        })
+      }
+      draw()
+      rows.forEach((_, i) => {
+        const z = this.add
+          .zone(x, cy(i) + 4, 155, 16)
+          .setInteractive({ useHandCursor: true })
+          .setDepth(119)
+        z.on('pointerover', () => {
+          if (i !== select) {
+            select = i
+            draw()
+          }
+        })
+        z.on('pointerdown', () => {
+          select = i
+          choose()
+        })
+        choices.push(z)
+      })
+      redraw = draw
+    }
+    let redraw: () => void
+    const choose = () => {
+      sound('chime')
+      if (mode === 'home') {
+        if (select === 0) this.scene.start('game')
+        else if (select === 1) this.scene.start('chronicles')
+        else open('select', state.chapter)
+      } else if (select === 5) open('home', 2)
+      else {
+        start(select)
+        this.scene.start('game')
+      }
+    }
+    open('home')
+    const audio = this.add
+      .image(303, 165, state.sound ? 'on' : 'off')
+      .setInteractive({ useHandCursor: true })
+      .setDepth(140)
+    const toggle = () => {
+      mute()
+      audio.setTexture(state.sound ? 'on' : 'off')
+    }
+    audio.on('pointerdown', toggle)
+    const help = this.add.image(282, 165, 'help').setDepth(140).setInteractive({ useHandCursor: true })
+    help.on('pointerdown', () => this.scene.start('controls'))
+    hotkeys(this, (k) => {
+      if (k === 'KeyM') toggle()
+      else if (k === 'KeyH') this.scene.start('controls')
+      else if (k === 'Escape') open('home', 2)
+      else if (['Enter', 'Space', 'KeyJ', 'KeyZ'].includes(k)) choose()
+      else if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(k)) {
+        const n = choices.length
+        select = (select + n + (['ArrowUp', 'KeyW'].includes(k) ? -1 : 1)) % n
+        redraw()
+        sound('step')
+      }
+    })
+  }
+}
+export const instructions = [
+  'A / D     MOVE     W / SPACE     JUMP',
+  'J / Z     SLASH     K / X     PARRY',
+  'SHIFT / C     DASH     L     STAFF',
+  'ESC     PAUSE     M     SOUND',
+]
+export class ControlsScene extends Phaser.Scene {
+  constructor() {
+    super('controls')
+  }
+  create() {
+    camera(this)
+    image(this, 0, 0, 'title-art').setOrigin(0)
+    vignette(this)
+    this.add.rectangle(160, 90, 320, 180, 0x12101a, 0.87)
+    label(this, 160, 24, 'Controls', gold, 3)
+    instructions.forEach((t, i) => label(this, 160, 53 + i * 17, t, cream))
+    label(this, 160, 129, 'Staff available from chapter III', bone)
+    label(this, 160, 154, '<   Back', gold)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.scene.start('title'))
+    hotkeys(this, () => this.scene.start('title'))
+  }
+}

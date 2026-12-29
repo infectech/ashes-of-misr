@@ -1,0 +1,24 @@
+import Phaser from 'phaser'
+import { BootScene } from './scenes/BootScene'
+import { TitleScene, ControlsScene } from './scenes/TitleScene'
+import { ChroniclesScene } from './scenes/ChroniclesScene'
+import { GameScene } from './scenes/GameScene'
+import { gravity, W, H, ink } from './config'
+const game = new Phaser.Game({
+  type: Phaser.CANVAS,
+  parent: 'game',
+  width: W,
+  height: H,
+  pixelArt: true,
+  roundPixels: true,
+  antialias: false,
+  backgroundColor: ink,
+  banner: false,
+  audio: { noAudio: true },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  physics: { default: 'arcade', arcade: { gravity: { x: 0, y: gravity } } },
+  scene: [BootScene, TitleScene, GameScene, ChroniclesScene, ControlsScene],
+  input: { activePointers: 4 },
+})
+
+if (import.meta.env.DEV && location.search === '?test') Object.assign(window, { game })
