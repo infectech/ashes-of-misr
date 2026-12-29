@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { state } from '../state/GameState'
 import { speed, jump, grace } from '../config'
 import { sound } from '../utils/AudioSynth'
 import type { Pose } from '../art/Actors'
@@ -49,14 +50,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.keys = worldScene.input.keyboard!.addKeys('A,D,LEFT,RIGHT,S,DOWN') as typeof this.keys
   }
   get right() {
-    return this.keys.D.isDown || this.keys.RIGHT.isDown || this.worldScene.touch?.held('right') || false
+    return (
+      this.keys.D.isDown || this.keys.RIGHT.isDown || this.worldScene.touch?.held('right') || false
+    )
   }
   get left() {
-    return this.keys.A.isDown || this.keys.LEFT.isDown || this.worldScene.touch?.held('left') || false
+    return (
+      this.keys.A.isDown || this.keys.LEFT.isDown || this.worldScene.touch?.held('left') || false
+    )
   }
   get crouching() {
     return (
-      this.worldScene.chapter === 0 &&
+      [0, 2].includes(this.worldScene.chapter) &&
       (this.keys.S.isDown || this.keys.DOWN.isDown || this.worldScene.touch?.held('hide'))
     )
   }
@@ -72,7 +77,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
   command(k: string) {
     if (!this.hp || this.worldScene.busy) return
-    if (this.worldScene.chapter === 0 && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX', 'KeyL'].includes(k)) return
+    if (this.worldScene.chapter === 0 && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX', 'KeyL'].includes(k))
+      return
+    if (this.worldScene.chapter === 2 && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX'].includes(k)) return
     if (['KeyW', 'ArrowUp', 'Space'].includes(k)) this.jumpBuffer = grace
     if (['KeyJ', 'KeyZ'].includes(k)) this.slashBuffer = 145
     if (this.lock > 0 || this.worldScene.freeze > 0) return
@@ -88,7 +95,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.setVelocity(this.facing * 210, 0)
       sound('dash')
     }
-    if (k === 'KeyL' && this.worldScene.chapter >= 2 && this.relic <= 0) {
+    if (k === 'KeyL' && this.worldScene.chapter >= 2 && state.staffUnlocked && this.relic <= 0) {
       this.enter('StaffStrike', 300)
       this.relic = 800
       this.setVelocityX(0)
@@ -152,14 +159,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         sound('slash', this.combo)
       } else {
         if (this.crouching && on && b.velocity.y >= 0) {
-          this.setVelocityX(dir * 22)
+          this.setVelocityX(dir * 22 - (s.tuwa?.push ?? 0))
           this.mode = 'Crouch'
           this.pose('crouch')
           this.slashBuffer = 0
           return
         }
-        const wind = (s.madyan?.gust ?? 0) * (on ? 8 : 20)
-        this.setVelocityX(Phaser.Math.Linear(b.velocity.x, dir * speed - wind, Math.min(1, dt * 0.018)))
+        const wind = s.tuwa ? s.tuwa.push : (s.madyan?.gust ?? 0) * (on ? 8 : 20)
+        this.setVelocityX(
+          Phaser.Math.Linear(b.velocity.x, dir * speed - wind, Math.min(1, dt * 0.018)),
+        )
         this.mode = b.velocity.y < 0 ? 'Jump' : !on ? 'Fall' : dir ? 'Run' : 'Idle'
         if (this.mode === 'Run' && this.steps <= 0) {
           this.steps = 235

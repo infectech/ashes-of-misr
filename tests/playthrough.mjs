@@ -133,6 +133,11 @@ async function start() {
   await title()
 }
 async function court() {
+  // Chapter IV follows the Staff unlock; fresh Level Select must not grant the relic.
+  await page.evaluate(async () => {
+    const { finish } = await import('/src/state/GameState.ts')
+    finish(2)
+  })
   await level(3)
   await wait('s.scene.isActive()&&s.clock>100')
   assert.deepEqual(
@@ -202,6 +207,10 @@ async function court() {
 }
 
 async function clear(i) {
+  if (i === 2) {
+    await import('./tuwa.mjs')
+    return
+  }
   await level(i)
   if (i === 0) {
     await move(96)
@@ -401,23 +410,6 @@ async function clear(i) {
     await title()
     console.log('Verified Madyan, well, Chapter II Chronicle and continuation into III')
     return
-  }
-  if (i === 2) {
-    for (const [a, b] of [
-      [114, 157],
-      [197, 242],
-      [275, 318],
-      [358, 401],
-      [433, 479],
-      [509, 555],
-      [586, 636],
-    ])
-      await leap(a, b)
-    await leap(624, 574, 'a')
-    await leap(584, 636)
-    await move(685)
-    await press('l')
-    await wait('!s.gates[0].wall.active')
   }
   if (i === 4) {
     for (const [a, b] of [

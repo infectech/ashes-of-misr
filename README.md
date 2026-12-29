@@ -18,12 +18,12 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | Arrows or W/S, Enter | Navigate and confirm; click menu items to select directly |
 | A/D or left/right | Move; push the well stone by walking against it |
 | W, up or Space | Jump |
-| S or Down (Chapter I) | Crouch and creep; stand still or crouch inside tall reeds to hide |
-| E or tap (Chapters I–II) | Inspect the woven chest or well-stone; hold to heave the stone, or hold and walk away to pull |
-| J, Z or left mouse (Chapters II–V) | Slash; tap again as the swing finishes to chain three hits |
-| K or X (Chapters II–V) | Parry just before a strike lands |
+| S or Down (Chapters I, III) | Crouch and creep; stand still or crouch inside tall reeds to hide; brace in the lee of a boulder on Mount Tur |
+| E or tap (Chapters I–III) | Inspect the woven chest, well-stone or Shepherd’s Staff; hold to heave the stone, or hold and walk away to pull |
+| J, Z or left mouse (Chapters II, IV–V) | Slash; tap again as the swing finishes to chain three hits |
+| K or X (Chapters II, IV–V) | Parry just before a strike lands |
 | Shift or C | Dash with brief invulnerability; gold pips recharge |
-| L | Staff pulse in chapters III–V; clears shadow seals and repels illusions |
+| L | Staff pulse after the summit relic (permanently saved); clears shadow seals and repels illusions |
 | Esc | Pause, resume or return from a menu |
 | F | Toggle desktop fullscreen (also available on the title screen) |
 | M | Mute or restore music and effects |
@@ -41,13 +41,20 @@ Cross the Canyons of Madyan, following three stone lanterns. Parry a raider just
 
 At the well, tap the floating prompt or press E to read the inscription. Walk against the stone or hold the prompt or E to move it. Once the spring flows, jump over the stone and follow the open path to the fire. The closing shot unlocks the Chronicle and continues the campaign into Chapter III.
 
+## Chapter III — The Sacred Valley
+
+Climb Mount Tur across four seamless zones in a 2,200 × 1,600 pixel map. There are no enemies; Slash and Parry are disabled. Hold S/Down (or the brace ring) on the **left side of a boulder** to shelter from leftward gusts. Time jumps and dashes between wind swells. Shale ledges tilt, shed gravel and collapse after 500 ms of continuous standing; they return after a short interval. Three stone lanterns save your ascent.
+
+Press E or tap the staff landmark at the Threshold of Tuwa to inspect it. Wind and frost fade out as you approach the summit. Reaching the solitary flame awakens the Staff Pulse, immediately saves `staffUnlocked: true` and Chapter III’s Chronicle, and transitions to Chapter IV after the closing caption. Press L or tap the newly lit staff ring to try the pulse before the fade. Existing saves that already cleared Chapter III inherit the unlock.
+
 ## Build and verify
 
 - `npm run build` runs strict TypeScript checks and emits the static game in `dist/`. Serve that directory over HTTP, or use `npm run preview` locally.
 - `npm test` uses Playwright with installed Google Chrome to play through the Court of Iron, including a timed parry, all encounters, the shadow barrier, the champion and a reload to verify the Chronicle. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
 - `npm run test:exile` plays Chapter II end to end, including a timed parry, pause-safe crumbling bridges, dusk transition, the sealed gate, pushing and pulling the well-stone, oasis checkpoint restoration, Chronicle persistence and continuation into Chapter III.
+- `npm run test:tuwa` checks the complete keyboard-driven ascent, bracing, landmark, summit unlock, Chapter IV transition, checkpoint restoration and touch controls.
 - `npm run test:menus` checks New Game, legacy checkpoint restoration, fullscreen, music output, mute and simulated mobile rotation. Set `CHROME_PATH` to a browser executable if needed.
-- `npm test -- all` plays the full set. Use a number from 1 to 5 in place of `all` for an individual chapter. Screenshots are written under `.playtest/`. The tests send keyboard events and read scene state without modifying player position or combat stats. The inspection handle is only enabled on the development server with `?test`.
+- `npm test -- all` plays the full set. Use a number from 1 to 5 in place of `all` for an individual chapter. Screenshots are written under `.playtest/`. The ascent and combat tests use keyboard input; separate checkpoint and shale fixtures verify restoration and collapse timing. The inspection handle is only enabled on the development server with `?test`.
 
 ## High-resolution artwork and level data
 

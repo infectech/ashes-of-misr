@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { state } from '../state/GameState'
 import { Pixels } from './Pixels'
 import { image, jewel, circle, bronze, frame, type } from './Finish'
 import { ink, cream, gold } from '../config'
@@ -96,7 +97,10 @@ export function control(a: Action) {
     case 'KeyC': {
       const d = a === 'left' ? -1 : 1
       for (const x of a === 'KeyC' ? [19, 27] : [24])
-        p.poly([x - d * 6, 14, x + d * 5, 24, x - d * 6, 35, x - d * 6, 30, x + d, 24, x - d * 6, 18], c)
+        p.poly(
+          [x - d * 6, 14, x + d * 5, 24, x - d * 6, 35, x - d * 6, 30, x + d, 24, x - d * 6, 18],
+          c,
+        )
       break
     }
     case 'hide':
@@ -144,7 +148,7 @@ export class HUD {
     this.boss = image(s, 160, 5, 'pause').setOrigin(0.5, 0).setScrollFactor(0).setDepth(105)
   }
   draw(p: Player, boss?: Enemy) {
-    const lit = this.s.chapter >= 2 && p.relic <= 0,
+    const lit = this.s.chapter >= 2 && state.staffUnlocked && p.relic <= 0,
       key = ['relic', lit, p.hp, p.charges].join('-')
     if (!this.s.textures.exists(key)) status(p.hp, p.charges, lit).save(this.s, key)
     this.health.setTexture(key)
@@ -170,17 +174,19 @@ export class Touch {
       [266, 123],
     ]
     positions.forEach(([x, y], i) => {
-      if (s.chapter === 0 && (i === 4 || i === 6)) return
-      const a = s.chapter === 0 && i === 3 ? 'hide' : actions[i]
+      if ([0, 2].includes(s.chapter) && i === 4) return
+      if (s.chapter === 0 && i === 6) return
+      const a = [0, 2].includes(s.chapter) && i === 3 ? 'hide' : actions[i]
       if (a === 'KeyL' && s.chapter < 2) return
       const key = 'pad-' + a
       if (!s.textures.exists(key)) control(a).save(s, key)
-      const button = image(s, s.chapter === 0 && i === 5 ? 264 : x, y, key)
+      const button = image(s, [0, 2].includes(s.chapter) && i === 5 ? 264 : x, y, key)
         .setScrollFactor(0)
         .setDepth(123)
         .setScale(0.64)
         .setAlpha(0.5)
         .setInteractive()
+      if (a === 'KeyL') button.setVisible(state.staffUnlocked)
       this.buttons.set(a, button)
       button.on('pointerdown', (p: Phaser.Input.Pointer) => {
         if (s.ended || s.paused) return

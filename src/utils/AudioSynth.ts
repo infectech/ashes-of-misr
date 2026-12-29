@@ -100,6 +100,8 @@ class Mixer {
   music = this.c.createGain()
   fx = this.c.createGain()
   noise = this.c.createBuffer(1, this.c.sampleRate * 4, this.c.sampleRate)
+  mountainWind = this.c.createGain()
+  mountainHum = this.c.createGain()
   band = this.c.createGain()
   next = 0
   step = 0
@@ -124,6 +126,20 @@ class Mixer {
     echo.connect(this.main)
     const samples = this.noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+    const wind = c.createBufferSource(),
+      filter = c.createBiquadFilter(),
+      hum = c.createOscillator()
+    wind.buffer = this.noise
+    wind.loop = true
+    filter.type = 'lowpass'
+    filter.frequency.value = 430
+    wind.connect(filter).connect(this.mountainWind).connect(this.main)
+    hum.frequency.value = 62
+    hum.connect(this.mountainHum).connect(this.main)
+    this.mountainWind.gain.value = this.mountainHum.gain.value = 0
+    wind.start()
+    hum.start()
+    this.mountain()
     this.main.gain.value = 0
     this.mix()
     this.switch()
@@ -132,6 +148,19 @@ class Mixer {
   mix() {
     this.main.gain.setTargetAtTime(hidden || !state.sound ? 0 : 0.82, this.c.currentTime, 0.012)
     this.music.gain.setTargetAtTime(paused ? 0.15 : 0.6, this.c.currentTime, 0.09)
+    this.mountain()
+  }
+  mountain() {
+    this.mountainWind.gain.setTargetAtTime(
+      paused ? 0 : (mountainAir?.wind ?? 0),
+      this.c.currentTime,
+      0.18,
+    )
+    this.mountainHum.gain.setTargetAtTime(
+      paused ? 0 : (mountainAir?.hum ?? 0),
+      this.c.currentTime,
+      0.3,
+    )
   }
   switch() {
     const c = this.c,
@@ -334,7 +363,16 @@ class Mixer {
       case 'crickets':
         this.air(this.band, t, 830, 510, 0.07, 4, 1.1)
         for (let i = 0; i < 5; i++)
-          this.tone(this.band, t + i * 0.083, 4050 * pitch, 0.016, 0.077, 4260 * pitch, 'sine', 0.016)
+          this.tone(
+            this.band,
+            t + i * 0.083,
+            4050 * pitch,
+            0.016,
+            0.077,
+            4260 * pitch,
+            'sine',
+            0.016,
+          )
         break
       case 'scrape':
         hiss(590 * pitch, 105, 0.36, 0.37, 0.08)
@@ -351,6 +389,11 @@ class Mixer {
         break
     }
   }
+}
+let mountainAir: { wind: number; hum: number } | null = null
+export function mountain(value: typeof mountainAir) {
+  mountainAir = value
+  mixer?.mountain()
 }
 let mixer: Mixer | undefined
 export function unlockAudio() {
