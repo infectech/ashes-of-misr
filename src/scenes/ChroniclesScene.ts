@@ -2,7 +2,7 @@ import { camera, image, vignette } from '../art/Finish'
 import Phaser from 'phaser'
 import { label, wrap } from '../art/Font'
 import { gold, bone } from '../config'
-import { levels, roman, nile, madyan, tuwa, iron } from '../levels/levelData'
+import { levels, nile, madyan, tuwa, iron, sea } from '../levels/levelData'
 import { state } from '../state/GameState'
 import { hotkeys, motes } from './TitleScene'
 import { sound, score } from '../utils/AudioSynth'
@@ -35,14 +35,12 @@ export class ChroniclesScene extends Phaser.Scene {
                 ? tuwa.title
                 : i === 3
                   ? iron.title
-                  : roman[i] + '   ' + levels[i].name,
+                  : sea.title,
           gold,
         ),
       )
       const lines = state.cleared.includes(i)
-        ? i <= 3
-          ? wrap(levels[i].lore, 56)
-          : levels[i].lore.split('\n')
+        ? wrap(levels[i].lore, 56)
         : ['Complete this chapter to reveal its story.']
       lines.forEach((l, j) =>
         panel.add(label(this, 160, lines.length > 3 ? 55 + j * 9 : 78 + j * 14, l, bone)),

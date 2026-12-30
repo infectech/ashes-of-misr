@@ -272,36 +272,67 @@ export const valley: Level = {
   ],
   lore: 'Lost in the freezing dark near Mount Tur, a traveler sought nothing more than a glowing ember to warm his family. Yet the fire did not consume the wood—it crowned the silence of the sacred valley of Tuwa. There, stripped of worldly trappings, he was entrusted with a message for the proudest throne on earth. What looked like an ordinary shepherd’s staff became a sign that would answer bronze spears and sorcery alike.',
 }
-export const levels: Level[] = [
-  river,
-  exile,
-  valley,
-  court,
-  {
-    name: 'The Parted Sea',
-    place: 'The Final Crossing',
-    sky: ['#192338', '#32667c', '#ffd987'],
-    width: 1350,
-    height: 180,
-    spawn: 141,
-    exit: 130,
-    floors: [
-      [0, 141, 206],
-      [243, 132, 125],
-      [406, 140, 140],
-      [578, 123, 102],
-      [712, 136, 134],
-      [888, 121, 138],
-      [1058, 138, 104],
-      [1195, 130, 155],
-    ],
-    enemies: [],
-    gates: [],
-    captions: [
-      [26, 'Run. The chariots draw near.'],
-      [824, 'The sea stood like mountains on either side.'],
-    ],
-    lore: 'A dry path ran between walls of water.\nThe pursuing host was swallowed by the sea.\nThose who crossed awoke to freedom.',
+// Two native pixels per design unit: a continuous 5,000px crossing.
+export const sea = {
+  title: 'V. The Parted Sea',
+  checkpoints: [600, 1300],
+  zones: ["The Water's Edge", 'The Trench Floor', 'Between the Walls', 'The Eastern Shore'],
+  landmark: {
+    x: 925,
+    y: 120,
+    name: 'Salt-Crusted Chariot Wheel',
+    text: 'Half-buried in wet silt where bronze met the weight of the deep.',
   },
-]
+  barriers: [742, 1135, 1450, 1810],
+  silt: [
+    [330, 408],
+    [1030, 1090],
+    [1610, 1660],
+    [1890, 1950],
+  ],
+  foam: [1370, 1740, 1940],
+  debris: [1525, 1850],
+  ledge: 2220,
+}
+export const crossing: Level = {
+  name: 'The Parted Sea',
+  place: 'The Final Crossing',
+  sky: ['#050811', '#0f1a2e', '#1d3042'],
+  width: 2500,
+  height: 180,
+  spawn: 140,
+  exit: 88,
+  floors: [
+    [0, 140, 250],
+    [280, 140, 160],
+    [472, 132, 128],
+    [600, 140, 200],
+    [832, 120, 180],
+    [1012, 140, 160],
+    [1204, 128, 64, true],
+    [1300, 140, 200],
+    [1536, 122, 62, true],
+    [1634, 140, 110],
+    [1778, 128, 66, true],
+    [1878, 140, 122],
+    [2000, 140, 44],
+    [2044, 132, 44],
+    [2088, 124, 44],
+    [2132, 116, 44],
+    [2176, 108, 44],
+    [2220, 88, 280],
+  ],
+  enemies: [],
+  gates: [],
+  captions: [
+    [0, 'Chariots thundered behind. Deep water waited ahead. Escape belonged to neither.'],
+    [
+      1250,
+      'Two walls of dark tide stood silent as glass, holding their breath until the last step cleared.',
+    ],
+    [2220, 'The sea kept no monument for the tyrant—only silence, salt, and a breaking dawn.'],
+  ],
+  lore: 'Under cover of night, a weary people marched out of bondage, pursued by an iron tide of chariots and spears. Hemmed in at the water’s edge with nowhere left to run, despair whispered that the journey was over. Then the sea broke open—two colossal walls of water towering like dark glass over a dry seabed path. As dawn tore through the clouds, the faithful climbed onto the far shore. Behind them, the ocean remembered its weight and closed forever over the pursuit.',
+}
+export const levels: Level[] = [river, exile, valley, court, crossing]
 export const roman = ['I', 'II', 'III', 'IV', 'V']

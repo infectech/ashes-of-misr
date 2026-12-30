@@ -19,9 +19,9 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | A/D or left/right | Move; push the well stone by walking against it |
 | W, up or Space | Jump |
 | S or Down (Chapters I, III) | Crouch and creep; stand still or crouch inside tall reeds to hide; brace in the lee of a boulder on Mount Tur |
-| E or tap (Chapters I–III) | Inspect the woven chest, well-stone or Shepherd’s Staff; hold to heave the stone, or hold and walk away to pull |
-| J, Z or left mouse (Chapters II, IV–V) | Slash; tap again as the swing finishes to chain three hits |
-| K or X (Chapters II, IV–V) | Parry just before a strike lands |
+| E or tap (all chapters) | Inspect the chapter landmark; in Chapter II, hold to heave the stone, or hold and walk away to pull |
+| J, Z or left mouse (Chapters II, IV) | Slash; tap again as the swing finishes to chain three hits |
+| K or X (Chapters II, IV) | Parry just before a strike lands |
 | Shift or C | Dash with brief invulnerability; gold pips recharge |
 | L | Staff pulse after the summit relic (permanently saved); clears shadow seals and repels illusions |
 | Esc | Pause, resume or return from a menu |
@@ -55,11 +55,20 @@ All combat abilities are enabled, including Staff Pulse on direct Chapter IV ent
 
 On mobile, the four combat rings are Jump, Slash, Parry and **tap Dash / hold Staff Pulse**. Hold the dash ring for 280 ms to pulse instead of dashing. All rings rest at 50% opacity.
 
+## Chapter V — The Parted Sea
+
+A 5,000-pixel, four-zone escape runs from midnight shoreline through the parted trench to the eastern dawn. The Chronicler runs forward automatically: A/Left eases the pace and D/Right accelerates slightly. Jump with Space/W/Up (120 ms coyote time), dash across wet silt with Shift/C, and cast L without losing forward momentum to shatter coral barriers, disperse foam, repel shockwaves and clear falling debris. Slash and Parry are disabled. Pale reef edges mark jumps; amber falling-debris markers give advance warning. Crumbling coral collapses after 340 ms.
+
+Two seabed checkpoints restore the chase after a fall or capture, with a quick fade rather than a death menu. Obstacle hits cost time and pursuit distance, not health. The optional **Salt-Crusted Chariot Wheel** sits on the raised trench ridge: E or its tap prompt pauses the pursuit for safe reading; E/Space/Esc closes it early. Mobile exposes only movement, Jump, Dash and Staff Pulse. A bronze distance line tracks the crossing.
+
+Clearing the eastern ledge holds the frame, collapses the sea over the chariots, silences the storm and reveals dawn. The exact closing lore saves Chapter V’s Chronicle, then fades into **ASHES OF MISR — Complete**, with Chronicles, replay and title actions. The fifth Chronicle wraps like the other four. Earlier placeholder-map checkpoints migrate safely to the entrance.
+
 ## Build and verify
 
 - `npm run build` runs strict TypeScript checks and emits the static game in `dist/`. Serve that directory over HTTP, or use `npm run preview` locally.
 - `npm test` (or `npm run test:court`) uses Playwright with installed Google Chrome to verify Chapter IV combos, parries, pulse shatters/reflections, the rod, lantern persistence, keyboard-driven arch traversal, both boss phases and all attacks, the collapse, Chronicle unlock, Level V entry and four-button mobile controls. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
 - `npm run test:exile` plays Chapter II end to end, including a timed parry, pause-safe crumbling bridges, dusk transition, the sealed gate, pushing and pulling the well-stone, oasis checkpoint restoration, Chronicle persistence and continuation into Chapter III.
+- `npm run test:sea` verifies an input-driven full crossing without retries, pulse barriers, silt/dash, safe relic reading, checkpoint capture/fall retries, all three captions, the sea collapse, saved Chronicle, ending navigation and mobile controls.
 - `npm run test:tuwa` checks the complete keyboard-driven ascent, bracing, landmark, summit unlock, Chapter IV transition, checkpoint restoration and touch controls.
 - `npm run test:menus` checks New Game, legacy checkpoint restoration, fullscreen, music output, mute and simulated mobile rotation. Set `CHROME_PATH` to a browser executable if needed.
 - `npm test -- all` plays the full set. Use a number from 1 to 5 in place of `all` for an individual chapter. Screenshots are written under `.playtest/`. The ascent and combat tests use keyboard input; separate checkpoint and shale fixtures verify restoration and collapse timing. The inspection handle is only enabled on the development server with `?test`.

@@ -137,6 +137,10 @@ async function court() {
   await import('./court.mjs')
 }
 async function clear(i) {
+  if (i === 4) {
+    await import('./sea.mjs')
+    return
+  }
   if (i === 2) {
     await import('./tuwa.mjs')
     return
@@ -340,18 +344,6 @@ async function clear(i) {
     await title()
     console.log('Verified Madyan, well, Chapter II Chronicle and continuation into III')
     return
-  }
-  if (i === 4) {
-    for (const [a, b] of [
-      [194, 255],
-      [356, 419],
-      [534, 594],
-      [666, 724],
-      [836, 903],
-      [1015, 1074],
-      [1150, 1210],
-    ])
-      await leap(a, b)
   }
   await down('d')
   await wait('s.victory')

@@ -80,7 +80,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.hp || this.worldScene.busy) return
     if (this.worldScene.chapter === 0 && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX', 'KeyL'].includes(k))
       return
-    if (this.worldScene.chapter === 2 && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX'].includes(k)) return
+    if ([2, 4].includes(this.worldScene.chapter) && ['KeyJ', 'KeyZ', 'KeyK', 'KeyX'].includes(k))
+      return
     if (['KeyW', 'ArrowUp', 'Space'].includes(k)) this.jumpBuffer = grace
     if (['KeyJ', 'KeyZ'].includes(k)) this.slashBuffer = 145
     if (this.lock > 0 || this.worldScene.freeze > 0) return
@@ -97,6 +98,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       sound('dash')
     }
     if (k === 'KeyL' && this.worldScene.chapter >= 2 && state.staffUnlocked && this.relic <= 0) {
+      // The crossing pulse is a running action, not a combat animation lock.
+      // Keep a buffered jump available even when casting on a crumbling reef.
+      if (this.worldScene.sea) {
+        this.relic = 800
+        this.worldScene.pulse()
+        sound('pulse')
+        return
+      }
       this.enter('StaffStrike', 300)
       this.relic = 800
       this.setVelocityX(0)
@@ -141,9 +150,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
     this.setAlpha(this.invuln > 0 && Math.floor(t / 60) % 2 ? 0.57 : 1)
-    const dir = Number(this.right) - Number(this.left)
+    const dir = s.sea ? 1 : Number(this.right) - Number(this.left)
     const on = b.blocked.down || b.touching.down
-    this.coyote = on ? grace : Math.max(0, this.coyote - dt)
+    this.coyote = on ? (s.sea ? 120 : grace) : Math.max(0, this.coyote - dt)
     if (!this.lock) {
       if (dir) this.facing = dir
       if (this.jumpBuffer > 0 && this.coyote > 0) {
@@ -169,7 +178,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         }
         const wind = s.tuwa ? s.tuwa.push : (s.madyan?.gust ?? 0) * (on ? 8 : 20)
         this.setVelocityX(
-          Phaser.Math.Linear(b.velocity.x, dir * speed - wind, Math.min(1, dt * 0.018)),
+          Phaser.Math.Linear(
+            b.velocity.x,
+            dir * (s.sea ? s.sea.pace + (this.right ? 8 : this.left ? -24 : 0) : speed) - wind,
+            Math.min(1, dt * 0.018),
+          ),
         )
         this.mode = b.velocity.y < 0 ? 'Jump' : !on ? 'Fall' : dir ? 'Run' : 'Idle'
         if (this.mode === 'Run' && this.steps <= 0) {

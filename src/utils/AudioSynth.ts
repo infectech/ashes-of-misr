@@ -1,6 +1,9 @@
 import { state } from '../state/GameState'
 type Track = 'title' | 'boss' | number | null
 type Cue =
+  | 'hooves'
+  | 'seaStep'
+  | 'seaCrash'
   | 'slash'
   | 'lunge'
   | 'parry'
@@ -260,6 +263,19 @@ class Mixer {
     const hiss = (f: number, end: number, v: number, d: number, rise = 0.007) =>
       this.air(bus, t, f, end, v, d, rise)
     switch (id) {
+      case 'hooves':
+        this.air(this.band, t, 420, 95, 0.14 * combo, 0.13)
+        this.tone(this.band, t, 93, 0.09 * combo, 0.11, 43)
+        this.air(this.band, t + 0.13, 610, 140, 0.1 * combo, 0.1)
+        break
+      case 'seaStep':
+        hiss(1900, 410, 0.08, 0.18)
+        break
+      case 'seaCrash':
+        hiss(580, 58, 0.75, 2.0, 0.06)
+        hiss(3100, 200, 0.38, 1.6, 0.15)
+        strike(66, 0.35, 1.8, 29)
+        break
       case 'alarm':
         for (const [f, v] of [
           [369, 0.18],

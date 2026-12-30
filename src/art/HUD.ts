@@ -177,6 +177,7 @@ export class Touch {
       [266, 123],
     ]
     positions.forEach(([x, y], i) => {
+      if (s.chapter === 4 && [3, 4].includes(i)) return
       if (s.chapter === 3 && i === 6) return
       if ([0, 2].includes(s.chapter) && i === 4) return
       if (s.chapter === 0 && i === 6) return
@@ -198,6 +199,20 @@ export class Touch {
         if (i === 5) {
           x = 230
           y = 157
+        }
+      }
+      if (s.chapter === 4) {
+        if (i === 2) {
+          x = 298
+          y = 123
+        }
+        if (i === 5) {
+          x = 236
+          y = 157
+        }
+        if (i === 6) {
+          x = 270
+          y = 145
         }
       }
       const key = 'pad-' + a
