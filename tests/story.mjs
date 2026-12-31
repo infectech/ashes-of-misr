@@ -39,6 +39,20 @@ try {
     assert.equal(await page.evaluate(() => window.game.scene.getScene('game').hero.x), 42)
     await page.screenshot({ path: `.playtest/card${chapter}.png` })
     await wait('!s.locked && s.hero.body.blocked.down')
+    if (chapter === 3) {
+      await page.keyboard.press('Escape')
+      await wait('s.paused && s.menu')
+      await page.mouse.click(480, 325)
+      await wait('!s.paused && s.clock>150')
+      assert.equal(
+        await page.evaluate(() => window.game.scene.getScene('game').hero.mode),
+        'Idle',
+        'Clicking Resume must not attack',
+      )
+      await page.mouse.click(420, 200)
+      await wait("s.hero.mode==='Slash'")
+      await wait('!s.hero.lock')
+    }
     for (let index = 0; index < 3; index++) {
       if (index === 2) {
         await page.evaluate(async () => {
@@ -57,6 +71,14 @@ try {
         if (s.sea) s.sea.chase = site.x - 160
       }, index)
       await wait(`s.story.nearby===${index}`)
+      if (chapter === 2 && index === 2) {
+        await page.screenshot({ path: '.playtest/tuwa-scroll.png' })
+        assert.equal(
+          await page.evaluate(() => window.game.scene.getScene('game').tuwa.hint.visible),
+          false,
+          'Brace and Read prompts overlap',
+        )
+      }
       if (index === 0) {
         const [x, y] = await page.evaluate(() => {
           const s = window.game.scene.getScene('game'),
@@ -67,7 +89,15 @@ try {
         await page.touchscreen.tap(x, y)
       } else await page.keyboard.press('e')
       await wait('s.story.modal && s.physics.world.isPaused && s.time.paused')
+      const clock = await page.evaluate(() => window.game.scene.getScene('game').clock)
+      await page.keyboard.press('Escape')
+      await wait('!s.story.modal && !s.physics.world.isPaused')
+      await page.keyboard.press('e')
+      await wait('s.story.modal')
+      const pausedAt = await page.evaluate(() => window.game.scene.getScene('game').clock)
+      assert.ok(pausedAt >= clock)
       await page.waitForTimeout(120)
+      assert.equal(await page.evaluate(() => window.game.scene.getScene('game').clock), pausedAt)
       await page.touchscreen.tap(480, 426)
       await wait('!s.story.modal && !s.physics.world.isPaused')
     }
@@ -86,6 +116,14 @@ try {
     window.game.scene
       .getScene('chronicles')
       .children.list.some((c) => c.list?.some((o) => o.text === 'The Decree')),
+  )
+  await page.touchscreen.tap(480, 426)
+  await page.keyboard.press('ArrowRight')
+  await page.touchscreen.tap(480, 447)
+  await page.waitForFunction(() =>
+    window.game.scene
+      .getScene('chronicles')
+      .children.list.some((c) => c.list?.some((o) => o.text === 'The Eastern Road')),
   )
   assert.deepEqual(errors, [])
 } finally {

@@ -256,7 +256,7 @@ export class Nile {
         .lineBetween(x, y - 29, x, y - 27)
     }
     const reed = this.reeds.find((a) => Math.abs(a - x) < 32 && Math.abs(this.bank(a) - y) < 10)
-    this.hint.setVisible(!this.hidden && reed !== undefined)
+    this.hint.setVisible(!this.hidden && reed !== undefined && s.story.nearby < 0)
     if (reed) this.hint.setPosition(reed, this.bank(reed) - 45)
     this.prompt.setVisible(
       !s.approach &&

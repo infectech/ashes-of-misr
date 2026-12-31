@@ -148,6 +148,7 @@ export class Story {
     x: number
     y: number
     hint: Phaser.GameObjects.Container
+    zone: Phaser.GameObjects.Zone
     seal: Phaser.GameObjects.Rectangle
   }[] = []
   constructor(private s: GameScene) {
@@ -190,19 +191,13 @@ export class Story {
         yoyo: true,
       })
       const hint = pill(s, x, y - 42, s.touch ? 'Tap to read' : '[E] Read')
-      this.sites[i] = { x, y, hint, seal }
-      s.add
+      const zone = s.add
         .zone(x, y - 24, 48, 54)
+        .setVisible(false)
         .setInteractive({ useHandCursor: true })
         .setDepth(46)
-        .on(
-          'pointerdown',
-          (_: unknown, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
-            if (this.nearby !== i) return
-            event.stopPropagation()
-            this.read()
-          },
-        )
+        .on('pointerdown', () => this.read())
+      this.sites[i] = { x, y, hint, seal, zone }
     })
   }
   tick() {
@@ -214,12 +209,13 @@ export class Story {
       s.caption(`${name}\n${a}\n${b}`, 4400)
     }
     this.nearby = -1
-    this.sites.forEach(({ x, y, hint, seal }, i) => {
+    this.sites.forEach(({ x, y, hint, seal, zone }, i) => {
       const near =
         Math.abs(p.x - x) < (s.sea ? 48 : 35) &&
         Math.abs(p.y - y) < (s.sea ? 35 : 12) &&
         (!!s.sea || p.body.blocked.down)
       hint.setVisible(near)
+      zone.setVisible(near)
       seal.setFillStyle(state.scrolls.includes(s.chapter * 3 + i) ? 0x799b95 : 0xffbe54)
       if (near) this.nearby = i
     })

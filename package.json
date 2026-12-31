@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node tests/playthrough.mjs",
     "test:story": "node tests/story.mjs",
+    "test:routes": "node tests/routes.mjs",
     "test:tuwa": "node tests/tuwa.mjs",
     "test:exile": "node tests/playthrough.mjs 2",
     "test:menus": "node tests/menus.mjs",

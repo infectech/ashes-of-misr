@@ -218,7 +218,7 @@ export class Tuwa {
     this.push = this.sheltered ? 0 : this.gust * (on ? 24 : 33) * (p.crouching ? 0.3 : 1)
     mountain({ wind: (1 - calm) * (0.3 + this.gust * 0.5), hum: calm * 0.025 })
     const rock = this.windbreaks.find((b) => Math.abs(p.y - b.y) < 4 && Math.abs(p.x - b.x) < 36)
-    this.hint.setVisible(!!rock && !this.sheltered && zone < 2)
+    this.hint.setVisible(!!rock && !this.sheltered && zone < 2 && s.story.nearby < 0)
     if (rock) this.hint.setPosition(rock.x, rock.y - 37)
     this.prompt.setVisible(
       Math.abs(p.x - tuwa.landmark.x) < 42 && Math.abs(p.y - tuwa.landmark.y) < 28,

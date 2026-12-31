@@ -141,9 +141,9 @@ export const journeys: Journey[] = [
       [1027, 120, 73],
     ],
     upper: [
-      [495, 206, 64],
-      [580, 174, 90],
-      [692, 193, 48],
+      [536, 206, 76],
+      [633, 174, 82],
+      [736, 181, 72],
     ],
     enemies: [],
     gates: [],
@@ -158,7 +158,7 @@ export const journeys: Journey[] = [
         '28:27–28',
       ],
       [
-        625,
+        674,
         174,
         'A Brand for the Road',
         'After completing his term, Musa set out with his family. He saw a fire in the direction of Mount Tur and hoped to bring back news or a burning brand to warm them.',
@@ -194,7 +194,7 @@ export const journeys: Journey[] = [
     upper: [
       [871, 103, 69],
       [963, 74, 110],
-      [1098, 101, 68],
+      [1093, 101, 44],
     ],
     enemies: [
       ['spearman', 698, 140],

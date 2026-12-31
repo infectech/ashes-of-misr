@@ -129,8 +129,9 @@ export class Sea {
     this.s.touch?.reset()
     this.s.physics.pause()
     mountain({ wind: 0.08, hum: 0.02 })
-    this.s.caption(sea.landmark.name + '\n' + sea.landmark.text, 5200)
-    this.readTimer = this.s.time.delayedCall(5600, () => this.closeInspect())
+    const duration = 4500
+    this.s.caption(sea.landmark.name + '\n' + sea.landmark.text, duration)
+    this.readTimer = this.s.time.delayedCall(duration, () => this.closeInspect())
   }
   closeInspect() {
     if (!this.reading) return

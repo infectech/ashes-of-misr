@@ -170,7 +170,9 @@ export class GameScene extends Phaser.Scene {
             repeat: 4,
             yoyo: true,
           })
-          this.time.delayedCall(this.chapter === 4 ? 340 : 720, () => {
+          // Only the auto-running chase has enough speed for the short fuse.
+          const collapseMs = this.chapter === 4 && !this.approach ? 340 : 720
+          this.time.delayedCall(collapseMs, () => {
             this.dust(x + w / 2, y)
             body.enable = false
             obj.setVisible(false)
@@ -243,16 +245,19 @@ export class GameScene extends Phaser.Scene {
       .setDepth(150)
       .setInteractive({ useHandCursor: true })
     this.pauseIcon.on('pointerdown', () => this.pauseGame())
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (
-        !this.paused &&
-        !this.ended &&
-        !p.wasTouch &&
-        p.leftButtonDown() &&
-        (p.x < 584 || p.y > 52)
-      )
-        this.hero.command('KeyJ')
-    })
+    this.input.on(
+      'pointerdown',
+      (p: Phaser.Input.Pointer, targets: Phaser.GameObjects.GameObject[]) => {
+        if (
+          targets.length === 0 &&
+          !this.paused &&
+          !this.ended &&
+          !p.wasTouch &&
+          p.leftButtonDown()
+        )
+          this.hero.command('KeyJ')
+      },
+    )
     hotkeys(this, (k) => {
       if (k === 'KeyM') {
         mute()
@@ -635,6 +640,8 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.foes) if (e.active && !this.ended) e.tick(dt, this.clock)
     if (this.ended) return
     this.projectiles(dt)
+    if (this.ended) return
+    this.story.tick()
     if (this.nile) {
       this.nile.tick(this.clock)
       if (this.nile.busy) return
@@ -646,7 +653,6 @@ export class GameScene extends Phaser.Scene {
     } else if (this.court) this.court.tick(this.clock, dt)
     else this.sea?.tick(this.clock, dt)
     this.drawHud()
-    this.story.tick()
     for (const { wall, glow, hint } of this.gates)
       if (wall.active) {
         glow.clear()

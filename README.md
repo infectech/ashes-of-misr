@@ -19,7 +19,8 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | A/D or left/right | Move; push the well stone by walking against it |
 | W, up or Space | Jump |
 | S or Down (Chapters I, III) | Crouch and creep; stand still or crouch inside tall reeds to hide; brace in the lee of a boulder on Mount Tur |
-| E or tap (all chapters) | Inspect the chapter landmark; in Chapter II, hold to heave the stone, or hold and walk away to pull |
+| E or tap (all chapters) | Read a nearby scroll or inspect a landmark; in Chapter II, hold to heave the stone, or hold and walk away to pull |
+| 1, 2, 3 in Chronicles | Reopen a discovered scroll. Press Enter, Space, E or Esc to close it. |
 | J, Z or left mouse (Chapters II, IV) | Slash; tap again as the swing finishes to chain three hits |
 | K or X (Chapters II, IV) | Parry just before a strike lands |
 | Shift or C | Dash with brief invulnerability; gold pips recharge |
@@ -30,6 +31,8 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | H on the title screen | Show controls |
 
 Desktop play requests fullscreen when you start or resume, falling back to a fitted canvas if the browser disallows it. Rotate touch devices to landscape to play. Turning back to portrait suspends gameplay and silences the mix until the game is visible again.
+
+Each chapter opens with a 2.8-second title card, then a playable approach with a witness and two checkpoints. The first scroll lies along the main path. Climb the upper ledges for the second, or take the lower path to continue. After the midpoint fade, look for the third scroll. Discoveries are saved immediately, even before the chapter is complete.
 
 ## Chapter I — The Reed Basket
 
@@ -67,7 +70,9 @@ Clearing the eastern ledge holds the frame, collapses the sea over the chariots,
 
 - `npm run build` runs strict TypeScript checks and emits the static game in `dist/`. Serve that directory over HTTP, or use `npm run preview` locally.
 - `npm test` (or `npm run test:court`) uses Playwright with installed Google Chrome to verify Chapter IV combos, parries, pulse shatters/reflections, the rod, lantern persistence, keyboard-driven arch traversal, both boss phases and all attacks, the collapse, Chronicle unlock, Level V entry and four-button mobile controls. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
-- `npm run test:exile` plays Chapter II end to end, including a timed parry, pause-safe crumbling bridges, dusk transition, the sealed gate, pushing and pulling the well-stone, oasis checkpoint restoration, Chronicle persistence and continuation into Chapter III.
+- `npm run test:routes` traverses both paths of all five approaches, checking the witnesses, shrine access, checkpoints and midpoint transitions.
+- `npm run test:story` checks title locks, mouse input, touch controls, all 15 scrolls, pausing and persistence in Chronicles.
+- `npm run test:exile` plays Chapter II from the midpoint, including a timed parry, pause-safe crumbling bridges, dusk transition, the sealed gate, pushing and pulling the well-stone, oasis checkpoint restoration, Chronicle persistence and continuation into Chapter III.
 - `npm run test:sea` verifies an input-driven full crossing without retries, pulse barriers, silt/dash, safe relic reading, checkpoint capture/fall retries, all three captions, the sea collapse, saved Chronicle, ending navigation and mobile controls.
 - `npm run test:tuwa` checks the complete keyboard-driven ascent, bracing, landmark, summit unlock, Chapter IV transition, checkpoint restoration and touch controls.
 - `npm run test:menus` checks New Game, legacy checkpoint restoration, fullscreen, music output, mute and simulated mobile rotation. Set `CHROME_PATH` to a browser executable if needed.
@@ -75,6 +80,6 @@ Clearing the eastern ledge holds the frame, collapses the sea over the chariots,
 
 ## High-resolution artwork and level data
 
-The 640×360 renderer projects two pixels per world unit, preserving the original physics, level coordinates and checkpoints. On touch devices, hold the left or right ring and tap the other rings to jump, slash, guard, dash or pulse. Captions move above the action on touchscreens.
+The 640×360 renderer projects two pixels per world unit, preserving the original physics, level coordinates and checkpoints. On touch devices, hold the left or right ring and tap the other rings to jump, slash, guard, dash or pulse. Captions fit between the touch controls.
 
 The game generates its own textures, including the bronze HUD, etched stonework, banners, characters and lettering. To replace generated sprites and terrain with PNG sheets, see [the optional asset guide](public/assets/README.md). Layouts, enemies, text and floor coordinates live in src/levels/levelData.ts. After your first interaction, Web Audio plays original themes for the title, each chapter, and the Royal Champion. Pause softens the music. Combat, movement, weather, and menu effects use a separate mix.
