@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { iron } from '../levels/levelData'
 import { label } from '../art/Font'
+import { pill } from './Story'
 import { torch } from '../art/World'
 import { start, state } from '../state/GameState'
 import { sound } from '../utils/AudioSynth'
@@ -45,20 +46,10 @@ export class Court {
       .setScrollFactor(0)
       .setDepth(104)
       .setScale(0.45)
-    this.prompt = s.add
-      .container(iron.rod.x, iron.rod.y - 30)
-      .setDepth(102)
-      .setVisible(false)
-    this.prompt.add(s.add.rectangle(0, 0, 126, 13, 0x120d0c, 0.92))
-    this.prompt.add(
-      label(s, 0, -3, '[E]  INSPECT SHATTERED ROD', '#ebc58c').setScale(0.4).setScrollFactor(1),
-    )
-    this.prompt.add(
-      s.add
-        .zone(0, 0, 132, 24)
-        .setInteractive()
-        .on('pointerdown', () => this.inspect()),
-    )
+    this.prompt = pill(s, iron.rod.x, iron.rod.y - 24, s.touch ? 'Inspect' : '[E] Inspect')
+      .setSize(52, 32)
+      .setInteractive()
+      .on('pointerdown', () => this.inspect())
     const rod = s.add.graphics().setDepth(5)
     rod
       .lineStyle(2, 0x9e734c)
@@ -132,7 +123,7 @@ export class Court {
       duration: 1300,
       delay: 160,
     })
-    this.s.time.delayedCall(3300, () => {
+    this.s.time.delayedCall(4500, () => {
       this.arenaWall?.destroy()
       this.s.ended = false
       this.s.win()

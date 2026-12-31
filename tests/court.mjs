@@ -37,7 +37,7 @@ try {
     const { start, state } = await import('/src/state/GameState.ts')
     state.staffUnlocked = false
     state.cleared = []
-    start(3)
+    start(3, 0)
     window.game.scene.stop('title')
     window.game.scene.start('game')
   })
@@ -203,13 +203,13 @@ try {
   await page.keyboard.press('j')
   await wait(300)
   assert.equal(await scene(() => window.game.scene.getScene('game').ended), true)
-  await wait(3900)
-  assert.equal(await scene(() => window.game.scene.getScene('game').victory), true)
+  await page.waitForFunction(() => window.game.scene.getScene('game').victory)
   const save = await scene(() => JSON.parse(localStorage.getItem('ashes-of-misr-save')))
   assert.ok(save.cleared.includes(3))
   assert.ok(save.unlocked.includes(4))
   assert.equal(save.chapter, 4)
-  await page.keyboard.press('c')
+  await page.waitForFunction(() => window.game.scene.getScene('game').chapter === 4)
+  await scene(() => window.game.scene.getScene('game').scene.start('chronicles'))
   await wait(300)
   assert.equal(await scene(() => window.game.scene.isActive('chronicles')), true)
   const chronicleTextures = await scene(() =>
@@ -243,7 +243,7 @@ try {
   await phone.waitForFunction(() => window.game?.scene?.isActive('title'))
   await phone.evaluate(async () => {
     const { start } = await import('/src/state/GameState.ts')
-    start(3)
+    start(3, 0)
     window.game.scene.stop('title')
     window.game.scene.start('game')
   })

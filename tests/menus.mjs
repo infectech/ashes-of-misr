@@ -190,11 +190,11 @@ try {
     }),
     'The mobile caption must fit between movement and combat buttons',
   )
-  const promptX = await m.evaluate(() => {
+  const [promptX, promptY] = await m.evaluate(() => {
     const s = window.game.scene.getScene('game')
-    return s.madyan.prompt.x - s.cameras.main.scrollX
+    return [s.madyan.prompt.x - s.cameras.main.scrollX, s.madyan.prompt.y - s.cameras.main.scrollY]
   })
-  await hold(promptX, 70)
+  await hold(promptX, promptY)
   await m.waitForFunction(() => window.game.scene.getScene('game').madyan.inspected)
   await m.waitForFunction(() => window.game.scene.getScene('game').madyan.opened)
   await lift()

@@ -22,7 +22,7 @@ try {
     const { start, state } = await import('/src/state/GameState.ts')
     state.staffUnlocked = false
     state.cleared = []
-    start(2)
+    start(2, 0)
     window.game.scene.stop('title')
     window.game.scene.start('game')
   })
@@ -237,7 +237,7 @@ try {
   await phone.evaluate(async () => {
     const { start, state } = await import('/src/state/GameState.ts')
     state.staffUnlocked = false
-    start(2)
+    start(2, 0)
     window.game.scene.stop('title')
     window.game.scene.start('game')
   })

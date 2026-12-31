@@ -37,7 +37,7 @@ try {
   await evaluate(async () => {
     const { start, state } = await import('/src/state/GameState.ts')
     state.staffUnlocked = false
-    start(4)
+    start(4, 0)
     window.game.scene.stop('title')
     window.game.scene.start('game')
   })
@@ -126,7 +126,7 @@ try {
   await evaluate(async () => {
     const { start, state } = await import('/src/state/GameState.ts')
     state.cleared = [0, 1, 2, 3]
-    start(4)
+    start(4, 0)
     window.game.scene.getScene('game').scene.restart()
   })
   await wait(150)
@@ -247,7 +247,7 @@ try {
   await phone.waitForFunction(() => window.game?.scene.isActive('title'))
   await phone.evaluate(async () => {
     const { start } = await import('/src/state/GameState.ts')
-    start(4)
+    start(4, 0)
     window.game.scene.stop('title')
     window.game.scene.start('game')
   })

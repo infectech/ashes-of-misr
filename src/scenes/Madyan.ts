@@ -1,8 +1,7 @@
 import Phaser from 'phaser'
 import { canyonBackdrop } from '../art/Madyan'
 import { image } from '../art/Finish'
-import { label } from '../art/Font'
-import { cream } from '../config'
+import { pill } from './Story'
 import { exile, madyan } from '../levels/levelData'
 import { start, state } from '../state/GameState'
 import { score, sound } from '../utils/AudioSynth'
@@ -27,8 +26,6 @@ export class Madyan {
   opened = state.checkpoint >= checkpoints[2]
   gust = 0
   private combatHint: Phaser.GameObjects.Container
-  private jumpHint: Phaser.GameObjects.Container
-  private bridgeHint: Phaser.GameObjects.Container
   private gateHint: Phaser.GameObjects.Container
   private grounded = true
   private sandOffset = 0
@@ -68,11 +65,7 @@ export class Madyan {
     if (this.opened) this.door.disableBody(true, true)
     else s.physics.add.collider(s.hero, this.door)
     this.key = s.input.keyboard!.addKey('E')
-    this.prompt = this.tag(
-      well.x,
-      74,
-      s.touch ? 'Tap: inspect   Hold: heave' : '[E] Inspect   Hold to heave',
-    )
+    this.prompt = pill(s, well.x, 74, s.touch ? 'Hold to heave' : 'Hold [E] Heave')
     this.prompt.setSize(115, 33).setInteractive({ useHandCursor: true }).setVisible(false)
     this.prompt.on(
       'pointerdown',
@@ -83,14 +76,8 @@ export class Madyan {
         this.inspect()
       },
     )
-    this.combatHint = this.tag(
-      135,
-      83,
-      s.touch ? 'Sword: slash    Shield: parry' : 'J  Slash    K  Parry on glint',
-    )
-    this.jumpHint = this.tag(252, 72, s.touch ? 'Jump and dash' : 'Space  Jump    C  Dash')
-    this.bridgeHint = this.tag(616, 55, 'Cross before it falls')
-    this.gateHint = this.tag(gate - 24, 42, '<  Unseal the well')
+    this.combatHint = pill(s, 182, 96, s.touch ? 'Slash' : '[J] Slash')
+    this.gateHint = pill(s, gate, 42, '← Well')
     const glow = image(s, camp - 17, 127, 'lamp-halo')
       .setDepth(8)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -103,13 +90,6 @@ export class Madyan {
       repeat: -1,
     })
     this.light(s.hero.x)
-  }
-  private tag(x: number, y: number, text: string) {
-    const a = label(this.s, 0, -4, text, cream).setScrollFactor(1).setScale(0.39)
-    const panel = this.s.add
-      .rectangle(0, 0, a.displayWidth + 12, 13, 0x16121b, 0.87)
-      .setStrokeStyle(0.5, 0xb48348)
-    return this.s.add.container(x, y, [panel, a]).setDepth(22)
   }
   inspect() {
     if (!this.prompt.visible || this.busy || this.s.paused || this.s.ended) return
@@ -124,7 +104,7 @@ export class Madyan {
       dx = rock.x - p.x,
       near = Math.abs(dx) < 37 && Math.abs(p.y - well.y) < 3 && p.body.blocked.down
     this.prompt
-      .setPosition(rock.x, 70 + Math.sin(t / 305) * 2)
+      .setPosition(rock.x, 91 + Math.sin(t / 305) * 2)
       .setVisible(near && (!this.opened || !this.inspected))
     if (!this.touch?.isDown) this.touch = undefined
     this.held = near && (this.key.isDown || this.touch) ? this.held + dt : 0
@@ -284,9 +264,9 @@ export class Madyan {
     const s = this.s,
       p = s.hero,
       on = p.body.blocked.down || p.body.touching.down
-    this.combatHint.setVisible(p.x < 181 && s.foes[0]?.active === true)
-    this.jumpHint.setVisible(p.x >= 181 && p.x < 276)
-    this.bridgeHint.setVisible(p.x > 458 && p.x < 601)
+    const foe = s.foes[0]
+    this.combatHint.setVisible(!!foe?.active && Math.abs(p.x - foe.x) < 50)
+    if (foe) this.combatHint.setPosition(foe.x, foe.y - 40)
     this.gateHint.setVisible(!this.opened && p.x > gate - 65)
     // Let the percussion fall away as the last lantern comes into view.
     score(p.x >= checkpoints[2] ? null : s.chapter)

@@ -1,25 +1,29 @@
 import { Sea } from './Sea'
-import { seaTerrain } from '../art/Sea'
+import { seaTerrain, shoreBackdrop } from '../art/Sea'
+import { journeys } from '../levels/journeys'
+import { Story, captionBar, pill, titleCard } from './Story'
+import { canyonBackdrop } from '../art/Madyan'
+import { valleyBackdrop } from '../art/Tuwa'
 import { Court, haptic } from './Court'
 import { courtBackdrop } from '../art/Court'
 import { Tuwa } from './Tuwa'
 import { Madyan, bridge } from './Madyan'
 import { Nile } from './Nile'
-import { wrap } from '../art/Font'
 import { camera, image, vignette } from '../art/Finish'
 import { HUD, Touch } from '../art/HUD'
 import Phaser from 'phaser'
 import { Player } from '../entities/Player'
 import { Enemy } from '../entities/Enemy'
-import { levels, roman, nile, madyan, tuwa, iron, sea, type Level } from '../levels/levelData'
+import { levels, nile, madyan, tuwa, iron, sea, type Level } from '../levels/levelData'
 import { finish, state, start, unlockStaff } from '../state/GameState'
 import { terrain, torch } from '../art/World'
 import { label } from '../art/Font'
-import { gold, bone, cream } from '../config'
+import { gold, cream } from '../config'
 import { sound, score, duck } from '../utils/AudioSynth'
 import { hotkeys, mute, instructions } from './TitleScene'
 
 type Gate = {
+  hint: Phaser.GameObjects.Container
   wall: Phaser.GameObjects.Rectangle
   glow: Phaser.GameObjects.Graphics
 }
@@ -43,8 +47,19 @@ export class GameScene extends Phaser.Scene {
   madyan?: Madyan
   court?: Court
   tuwa?: Tuwa
+  story!: Story
+  locked = false
+  approach = false
+  jumpHint?: Phaser.GameObjects.Container
   get busy() {
-    return this.nile?.busy || this.madyan?.busy || this.tuwa?.busy || this.sea?.busy
+    return (
+      this.locked ||
+      !!this.story?.modal ||
+      this.nile?.busy ||
+      this.madyan?.busy ||
+      this.tuwa?.busy ||
+      this.sea?.busy
+    )
   }
   hud!: HUD
   touch?: Touch
@@ -64,7 +79,10 @@ export class GameScene extends Phaser.Scene {
   constructor() {
     super('game')
   }
-  create(data?: { splash?: boolean }) {
+  create(data?: { splash?: boolean; retry?: boolean }) {
+    this.locked = false
+    this.jumpHint = undefined
+    this.approach = state.approach
     this.sea = undefined
     this.court = undefined
     this.tuwa = undefined
@@ -79,6 +97,22 @@ export class GameScene extends Phaser.Scene {
     score([2, 4].includes(this.chapter) ? null : this.chapter)
     this.events.once('shutdown', () => duck(false))
     this.level = levels[this.chapter]
+    const route = journeys[this.chapter]
+    if (this.approach) {
+      const { floors, enemies, gates } = route
+      this.level = {
+        ...this.level,
+        floors,
+        enemies,
+        gates,
+        height: this.chapter === 2 ? 390 : 180,
+        spawn: floors[0][1],
+        exit: floors.at(-1)![1],
+      }
+      if (this.chapter === 1) canyonBackdrop(this, true)
+      if (this.chapter === 2) valleyBackdrop(this)
+      if (this.chapter === 4) shoreBackdrop(this)
+    }
     const l = this.level
     this.foes = []
     this.gates = []
@@ -87,39 +121,43 @@ export class GameScene extends Phaser.Scene {
     this.paused = this.ended = this.victory = false
     this.message = this.menu = undefined
     const courtSkies = this.chapter === 3 ? courtBackdrop(this) : undefined
-    if (this.chapter === 4) {
-      if (!state.staffUnlocked) unlockStaff()
-      if (state.checkpoint && !sea.checkpoints.includes(state.checkpoint)) start(4)
+    if (this.chapter >= 3 && !state.staffUnlocked) unlockStaff()
+    if (this.approach) {
+      if (state.checkpoint && !route.checkpoints.includes(state.checkpoint)) start(this.chapter)
+    } else {
+      if (this.chapter === 4 && state.checkpoint && !sea.checkpoints.includes(state.checkpoint))
+        start(4, 0)
+      if (this.chapter === 3 && state.checkpoint && !iron.checkpoints.includes(state.checkpoint))
+        start(3, 0)
+      if (this.chapter === 1 && state.checkpoint && !madyan.checkpoints.includes(state.checkpoint))
+        start(1, state.checkpoint >= 654 ? 1000 : state.checkpoint >= 418 ? 450 : 0)
+      if (this.chapter === 0 && state.checkpoint && !nile.checkpoints.includes(state.checkpoint))
+        start(0, state.checkpoint >= 602 ? 900 : state.checkpoint >= 311 ? 400 : 0)
+      if (this.chapter === 2 && state.checkpoint && !tuwa.checkpoints.includes(state.checkpoint))
+        start(2, 0)
     }
-    if (this.chapter === 3) {
-      if (!state.staffUnlocked) unlockStaff()
-      if (state.checkpoint && !iron.checkpoints.includes(state.checkpoint)) start(3)
-    }
-    if (this.chapter === 1 && state.checkpoint && !madyan.checkpoints.includes(state.checkpoint))
-      start(1, state.checkpoint >= 654 ? 1000 : state.checkpoint >= 418 ? 450 : 0)
-    if (this.chapter === 0 && state.checkpoint && !nile.checkpoints.includes(state.checkpoint))
-      start(0, state.checkpoint >= 602 ? 900 : state.checkpoint >= 311 ? 400 : 0)
-    if (this.chapter === 2 && state.checkpoint && !tuwa.checkpoints.includes(state.checkpoint))
-      start(2)
     const checkpoint = l.floors.find(([x]) => x === state.checkpoint) ?? l.floors[0]
     this.hero = new Player(this, checkpoint[0] + (checkpoint[0] === 0 ? 42 : 13), checkpoint[1] - 1)
     const solids = this.physics.add.staticGroup()
-    for (const [x, y, w, weak] of this.chapter === 2 ? [] : l.floors) {
-      const height = weak || this.chapter === 2 ? 14 : l.height - y + 20
+    const upper = this.approach ? route.upper : []
+    for (const floor of this.chapter === 2 && !this.approach ? [] : [...l.floors, ...upper]) {
+      const [x, y, w, weak] = floor,
+        ledge = upper.includes(floor)
+      const height = weak || ledge || this.chapter === 2 ? 14 : l.height - y + 20
       const obj = image(
         this,
         x + w / 2,
         y + height / 2,
         this.chapter === 4
           ? seaTerrain(this, x, w, height, weak)
-          : terrain(this, this.chapter, x, w, height, weak),
+          : terrain(this, this.chapter, x, w, height, y, weak),
       ).setDepth(4)
       solids.add(obj)
       const body = obj.body as Phaser.Physics.Arcade.StaticBody
-      if (this.chapter === 2) {
+      if (this.chapter === 2 || ledge) {
         body.checkCollision.down = body.checkCollision.left = body.checkCollision.right = false
       }
-      if (weak && this.chapter === 1) bridge(this, obj, y)
+      if (weak && this.chapter === 1 && !this.approach) bridge(this, obj, y)
       else if (weak) {
         let falling = false
         this.physics.add.collider(this.hero, obj, () => {
@@ -144,7 +182,7 @@ export class GameScene extends Phaser.Scene {
           })
         })
       }
-      if (this.chapter === 3 && !weak) {
+      if (this.chapter === 3 && !weak && !ledge) {
         torch(this, x + 20, y)
         if (w > 145) torch(this, x + w - 22, y)
       }
@@ -156,35 +194,49 @@ export class GameScene extends Phaser.Scene {
       this.foes.push(e)
       this.physics.add.collider(e, solids)
     }
+    const mobile = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
     for (const x of l.gates) {
       if (x < checkpoint[0]) continue
       const y = l.floors.find(([a, , w]) => x >= a && x < a + w)![1]
       const wall = this.add.rectangle(x, y - 46, 10, 92, 0x201427, 0.94).setDepth(7)
       this.physics.add.existing(wall, true)
       this.physics.add.collider(this.hero, wall)
-      this.gates.push({ wall, glow: this.add.graphics().setDepth(8) })
+      this.gates.push({
+        wall,
+        glow: this.add.graphics().setDepth(8),
+        hint: pill(
+          this,
+          x,
+          y - 101,
+          mobile ? (this.chapter === 3 ? 'Hold dash' : 'Pulse') : '[L] Pulse',
+        ),
+      })
     }
     // Zoom from the upper left. Phaser's clamp uses the viewport midpoint,
     // so offset its bounds by half the difference in viewport and world sizes.
     const cam = camera(this)
     cam.setBounds(160, 90, l.width, l.height)
     cam.roundPixels = true
-    if (this.chapter !== 4) cam.startFollow(this.hero, true, 0.14, 0.16, 115, 115)
+    if (this.chapter !== 4 || this.approach) cam.startFollow(this.hero, true, 0.14, 0.16, 115, 115)
     cam.setScroll(cam.clampX(this.hero.x - 115), cam.clampY(this.hero.y - 115))
     vignette(this)
     this.hud = new HUD(this)
-    this.touch =
-      matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
-        ? new Touch(this)
-        : undefined
+    this.touch = mobile ? new Touch(this) : undefined
     if (this.chapter === 0) this.nile = new Nile(this)
-    if (this.chapter === 1) this.madyan = new Madyan(this)
-    if (this.chapter === 2) this.tuwa = new Tuwa(this)
-    if (courtSkies) this.court = new Court(this, courtSkies)
-    if (this.chapter === 4) {
-      this.sea = new Sea(this)
-      this.caption('SPACE / W  JUMP     SHIFT / C  DASH\nL  STAFF PULSE — KEEP MOVING', 2300)
+    if (this.approach) {
+      torch(this, 142, l.spawn)
+      for (const x of route.checkpoints) torch(this, x + 15, l.floors.find((f) => f[0] === x)![1])
+      const first = l.floors[0]
+      this.jumpHint = pill(this, first[2] - 12, first[1] - 32, this.touch ? 'Jump' : '[Space] Jump')
+    } else {
+      if (this.chapter === 1) this.madyan = new Madyan(this)
+      if (this.chapter === 2) this.tuwa = new Tuwa(this)
+      if (courtSkies) this.court = new Court(this, courtSkies)
+      if (this.chapter === 4) {
+        this.sea = new Sea(this)
+      }
     }
+    this.story = new Story(this)
     this.pauseIcon = this.add
       .zone(305, 13, 24, 22)
       .setScrollFactor(0)
@@ -206,11 +258,16 @@ export class GameScene extends Phaser.Scene {
         mute()
         return
       }
+      if (this.story.modal) {
+        if (['KeyE', 'Enter', 'Escape', 'Space'].includes(k)) this.story.close()
+        return
+      }
       if (this.busy) {
         if (['KeyE', 'Space', 'Escape'].includes(k)) this.sea?.closeInspect()
         return
       }
       if (k === 'KeyE') {
+        if (this.story.read()) return
         this.nile?.inspect()
         this.madyan?.inspect()
         this.tuwa?.inspect()
@@ -229,9 +286,7 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (this.ended) {
-        if (!this.menu) return
-        if (k === 'KeyC' && this.victory) this.scene.start('chronicles')
-        if (k === 'Escape') this.scene.start('title')
+        if (this.menu && k === 'Escape') this.scene.start('title')
         return
       }
       if (k === 'Escape' || k === 'KeyP') {
@@ -245,20 +300,20 @@ export class GameScene extends Phaser.Scene {
       }
       this.hero.command(k)
     })
-    while (this.shown < l.captions.length && l.captions[this.shown][0] < checkpoint[0]) this.shown++
-    if (!data?.splash && !this.sea)
-      this.caption(roman[this.chapter] + '   ' + l.name + '\n' + l.place, 1600)
+    if (!this.approach)
+      while (this.shown < l.captions.length && l.captions[this.shown][0] < checkpoint[0])
+        this.shown++
+    if (this.approach && !state.checkpoint && !data?.retry) titleCard(this)
     if (!this.sea && !this.tuwa && !this.madyan && (!this.nile || this.hero.x < 1350))
       sound('wind', this.nile ? 0.55 : 1)
     this.drawHud()
   }
   restart() {
     start(this.chapter)
-    this.scene.restart()
+    this.scene.restart({})
   }
   proceed() {
-    if (this.victory && this.chapter === 4) this.scene.start('chronicles')
-    else this.scene.restart()
+    this.scene.restart({ retry: true })
   }
   pauseGame() {
     if (this.ended || this.busy) return
@@ -372,65 +427,15 @@ export class GameScene extends Phaser.Scene {
     this.drawHud()
     score(null)
     sound('victory')
-    this.time.delayedCall(620, () =>
-      this.panel(
-        'Chapter complete',
-        [roman[this.chapter] + '   ' + this.level.name, 'Chronicle unlocked'],
-        [
-          [this.chapter === 4 ? 'Read the chronicles' : 'Next chapter', () => this.proceed()],
-          [
-            this.chapter === 4 ? 'Play again' : 'Chronicles',
-            () => (this.chapter === 4 ? this.restart() : this.scene.start('chronicles')),
-          ],
-          ['Title screen', () => this.scene.start('title')],
-        ],
-      ),
-    )
+    this.cameras.main.fadeOut(650, 10, 13, 20)
+    this.time.delayedCall(680, () => this.scene.restart({ splash: true }))
   }
-  caption(text: string, duration = 2950) {
+  caption(text: string, duration = 4000) {
     if (this.message) {
       this.tweens.killTweensOf(this.message)
       this.message.destroy()
     }
-    const c = (this.message = this.add.container(0, 0).setScrollFactor(0).setDepth(100).setAlpha(0))
-    if (this.nile || this.madyan || this.tuwa || this.court || this.sea) {
-      // Chapter II restores all three lower-right combat rings. Keep the
-      // caption between those rings and the movement controls, not under them.
-      const combatTouch = !!this.touch && (!!this.madyan || !!this.court || !!this.sea)
-      const lines = text
-        .split('\n')
-        .flatMap((l) => wrap(l, combatTouch ? 28 : this.touch ? 34 : 49))
-      const h = lines.length * 9 + 4,
-        center = combatTouch ? 142 : this.touch ? 157 : 160
-      const width = combatTouch ? 146 : this.touch ? 178 : 304
-      c.add(this.add.rectangle(center, 178 - h / 2, width, h, 0x0a0d14, 0.8))
-      lines.forEach((line, i) => {
-        const a = label(this, center, 180 - h + i * 9, line, i === 0 ? cream : bone)
-        a.setScale(Math.min(0.47, (width - 6) / a.width))
-        c.add(a)
-      })
-      this.tweens.add({
-        targets: c,
-        alpha: 1,
-        duration: 280,
-        hold: duration,
-        yoyo: true,
-      })
-      return
-    }
-    const lines = text.split('\n')
-    if (this.touch) c.y = -118
-    c.add(this.add.rectangle(160, 163, 320, lines.length === 1 ? 16 : 28, 0x0b0910, 0.74))
-    lines.forEach((l, i) =>
-      c.add(label(this, 160, lines.length === 1 ? 159 : 153 + i * 12, l, i === 0 ? cream : bone)),
-    )
-    this.tweens.add({
-      targets: c,
-      alpha: 1,
-      duration: 220,
-      hold: duration,
-      yoyo: true,
-    })
+    this.message = captionBar(this, text, duration)
   }
   dust(x: number, y: number) {
     for (let i = 0; i < 7; i++) {
@@ -521,6 +526,7 @@ export class GameScene extends Phaser.Scene {
         this.dust(gate.wall.x, p.y)
         gate.wall.destroy()
         gate.glow.destroy()
+        gate.hint.destroy()
       }
     for (const e of this.foes)
       if (e.active && e.kind === 'sorcerer' && Math.abs(e.x - x) < 64 && Math.abs(e.y - p.y) < 48) {
@@ -591,7 +597,11 @@ export class GameScene extends Phaser.Scene {
     this.hud.draw(this.hero, boss)
   }
   update(_: number, delta: number) {
-    if (this.paused) return
+    if (this.paused || this.story.modal) return
+    if (this.locked) {
+      this.nile?.water(this.time.now)
+      return
+    }
     const dt = Math.min(45, delta)
     if (this.sea && (this.ended || this.busy)) {
       if (!this.sea.reading && !this.sea.resetting) this.clock += dt
@@ -636,22 +646,46 @@ export class GameScene extends Phaser.Scene {
     } else if (this.court) this.court.tick(this.clock, dt)
     else this.sea?.tick(this.clock, dt)
     this.drawHud()
-    for (const { wall, glow } of this.gates)
+    this.story.tick()
+    for (const { wall, glow, hint } of this.gates)
       if (wall.active) {
         glow.clear()
         for (let j = 0; j < 90; j++) {
           const x = wall.x + Math.round(Math.sin(this.clock * 0.006 + j * 0.17) * 4)
           glow.fillStyle(j % 4 ? 0xb75cb4 : 0xffcc67).fillRect(x, wall.y + 44 - j, 2, 1)
         }
-        if (Math.abs(wall.x - p.x) < 64) {
-          glow.fillStyle(0x12101a).fillRect(wall.x - 7, wall.y - 1, 15, 16)
-          glow.lineStyle(1, 0xffbf58).strokeRect(wall.x - 7, wall.y - 1, 15, 16)
-          glow
-            .fillStyle(0xffbf58)
-            .fillRect(wall.x - 2, wall.y + 3, 1, 7)
-            .fillRect(wall.x - 2, wall.y + 9, 5, 1)
+        hint.setVisible(Math.abs(wall.x - p.x) < 64)
+      }
+    if (this.approach) {
+      const route = journeys[this.chapter]
+      this.jumpHint!.setVisible(Math.abs(p.x - this.jumpHint!.x) < 31 && p.body.blocked.down)
+      if (!this.shown && p.x > l.width * 0.37) {
+        this.caption(route.caption)
+        this.shown++
+      }
+      if (p.body.blocked.down) {
+        for (const x of route.checkpoints) {
+          if (
+            x > state.checkpoint &&
+            p.x >= x &&
+            p.x < x + 80 &&
+            Math.abs(p.y - l.floors.find((f) => f[0] === x)![1]) < 2
+          ) {
+            start(this.chapter, x, true)
+            sound('chime')
+          }
+        }
+        if (p.x >= l.width - 20 && p.y <= l.exit + 2 && !this.gates.some((g) => g.wall.active)) {
+          this.locked = true
+          this.physics.pause()
+          this.touch?.reset()
+          start(this.chapter, 0)
+          this.cameras.main.fadeOut(420, 10, 13, 20)
+          this.time.delayedCall(450, () => this.scene.restart({ splash: true }))
         }
       }
+      return
+    }
     if (this.tuwa || this.sea) return
     if (
       this.shown < (this.nile || this.madyan ? 2 : l.captions.length) &&
@@ -661,25 +695,5 @@ export class GameScene extends Phaser.Scene {
     ) {
       this.caption(l.captions[this.shown++][1], this.nile || this.madyan ? 4700 : 2950)
     }
-    if (this.nile || this.madyan) return
-    if (!this.ended && this.chapter !== 4 && !this.court && p.body.blocked.down) {
-      const safe = l.floors.find(
-        ([x, y, w, weak]) =>
-          !weak &&
-          w >= 62 &&
-          x > state.checkpoint &&
-          p.x >= x + 5 &&
-          p.x < x + w - 4 &&
-          Math.abs(y - p.y) < 2,
-      )
-      if (safe) start(this.chapter, safe[0])
-    }
-    if (
-      this.chapter !== 3 &&
-      p.x >= l.width - 22 &&
-      p.y <= l.exit + 2 &&
-      !this.gates.some((g) => g.wall.active)
-    )
-      this.win()
   }
 }

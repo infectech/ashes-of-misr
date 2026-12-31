@@ -3,6 +3,7 @@ import type { GameScene } from './GameScene'
 import { sea } from '../levels/levelData'
 import { SeaArt } from '../art/Sea'
 import { label } from '../art/Font'
+import { pill } from './Story'
 import { start, state, finish } from '../state/GameState'
 import { sound, score, mountain } from '../utils/AudioSynth'
 import { haptic } from './Court'
@@ -65,20 +66,10 @@ export class Sea {
       .setScale(0.43)
       .setScrollFactor(0)
       .setDepth(104)
-    this.prompt = s.add
-      .container(sea.landmark.x, sea.landmark.y - 36)
-      .setDepth(103)
-      .setVisible(false)
-    this.prompt.add(s.add.rectangle(0, 0, 124, 18, 0x0f1a2e, 0.94))
-    this.prompt.add(
-      label(s, 0, -4, '[E] / TAP: CHARIOT WHEEL', '#e5c28c').setScale(0.4).setScrollFactor(1),
-    )
-    this.prompt.add(
-      s.add
-        .zone(0, 0, 130, 30)
-        .setInteractive()
-        .on('pointerdown', () => this.inspect()),
-    )
+    this.prompt = pill(s, sea.landmark.x, sea.landmark.y - 32, s.touch ? 'Inspect' : '[E] Inspect')
+      .setSize(52, 32)
+      .setInteractive()
+      .on('pointerdown', () => this.inspect())
     for (const x of sea.barriers) {
       const floor = s.level.floors.find(([a, , w]) => x >= a && x < a + w)!
       const wall = s.add.rectangle(x, floor[1] - 17, 12, 34, 0x334750, 0).setDepth(6)

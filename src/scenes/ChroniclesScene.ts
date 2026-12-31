@@ -6,6 +6,7 @@ import { levels, nile, madyan, tuwa, iron, sea } from '../levels/levelData'
 import { state } from '../state/GameState'
 import { hotkeys, motes } from './TitleScene'
 import { sound, score } from '../utils/AudioSynth'
+import { loreModal, serif } from './Story'
 export class ChroniclesScene extends Phaser.Scene {
   constructor() {
     super('chronicles')
@@ -20,6 +21,14 @@ export class ChroniclesScene extends Phaser.Scene {
     label(this, 160, 17, 'Chronicles', gold, 3)
     let i = state.cleared.at(-1) ?? 0
     const panel = this.add.container(0, 0).setDepth(112)
+    let modal: Phaser.GameObjects.Container | undefined
+    const close = () => {
+      modal?.destroy()
+      modal = undefined
+    }
+    const read = (index: number) => {
+      if (!modal && state.scrolls.includes(i * 3 + index)) modal = loreModal(this, i, index, close)
+    }
     const render = () => {
       panel.removeAll(true)
       panel.add(
@@ -43,9 +52,35 @@ export class ChroniclesScene extends Phaser.Scene {
         ? wrap(levels[i].lore, 56)
         : ['Complete this chapter to reveal its story.']
       lines.forEach((l, j) =>
-        panel.add(label(this, 160, lines.length > 3 ? 55 + j * 9 : 78 + j * 14, l, bone)),
+        panel.add(
+          label(
+            this,
+            160,
+            lines.length > 3 ? 52 + j * Math.min(9, 77 / (lines.length - 1)) : 78 + j * 14,
+            l,
+            bone,
+          ).setScale(0.46),
+        ),
       )
-      panel.add(label(this, 160, 151, `${i + 1} / 5`, gold))
+      for (let j = 0; j < 3; j++) {
+        const found = state.scrolls.includes(i * 3 + j),
+          x = 160 + (j - 1) * 70
+        const button = this.add
+          .rectangle(x, 149, 63, 14, 0x22171b)
+          .setStrokeStyle(0.5, found ? 0xd79b5b : 0x514338)
+        if (found) button.setInteractive({ useHandCursor: true }).on('pointerdown', () => read(j))
+        panel.add([
+          button,
+          serif(
+            this,
+            x,
+            149,
+            `[${j + 1}] ${found ? 'Read scroll' : 'Missing'}`,
+            14,
+            found ? '#ffcf88' : '#ae9d8c',
+          ),
+        ])
+      }
     }
     render()
     const turn = (d: number) => {
@@ -65,6 +100,11 @@ export class ChroniclesScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', back)
     hotkeys(this, (k) => {
+      if (modal) {
+        if (['Escape', 'Enter', 'Space', 'KeyE'].includes(k)) close()
+        return
+      }
+      if (['Digit1', 'Digit2', 'Digit3'].includes(k)) read(Number(k.at(-1)) - 1)
       if (['ArrowRight', 'KeyD'].includes(k)) turn(1)
       if (['ArrowLeft', 'KeyA'].includes(k)) turn(-1)
       if (['Escape', 'Enter', 'Space'].includes(k)) back()

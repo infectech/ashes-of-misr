@@ -155,11 +155,12 @@ export class TitleScene extends Phaser.Scene {
       const play = (chapter?: number) => {
         if (chapter !== undefined) start(chapter)
         playScreen()
-        this.scene.start('game')
+        this.scene.start('game', {})
       }
       if (mode === 'home') {
         if (select === 0) {
-          if (state.hasRun && (state.chapter !== 0 || state.checkpoint > 0)) open('confirm')
+          if (state.hasRun && (state.chapter !== 0 || state.checkpoint > 0 || !state.approach))
+            open('confirm')
           else play(0)
         } else if (select === 1) play()
         else if (select === 2) this.scene.start('chronicles')
@@ -186,7 +187,10 @@ export class TitleScene extends Phaser.Scene {
       audio.setTexture(state.sound ? 'on' : 'off')
     }
     audio.on('pointerdown', toggle)
-    const help = this.add.image(282, 165, 'help').setDepth(140).setInteractive({ useHandCursor: true })
+    const help = this.add
+      .image(282, 165, 'help')
+      .setDepth(140)
+      .setInteractive({ useHandCursor: true })
     help.on('pointerdown', () => this.scene.start('controls'))
     hotkeys(this, (k) => {
       if (k === 'KeyM') toggle()
@@ -224,7 +228,7 @@ export class ControlsScene extends Phaser.Scene {
     label(this, 160, 24, 'Controls', gold, 3)
     instructions.forEach((t, i) => label(this, 160, 53 + i * 17, t, cream))
     label(this, 160, 119, 'I / III   S / Down   Hide / Brace', gold)
-    label(this, 160, 134, 'III   E   Inspect     L   After relic', bone)
+    label(this, 160, 134, 'E / Tap   Read scrolls and inspect relics', bone)
     label(this, 160, 154, '<   Back', gold)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.scene.start('title'))

@@ -309,7 +309,7 @@ function gate() {
   jewel(p, 22, 77, 8)
   return p
 }
-export function canyonBackdrop(s: Phaser.Scene) {
+export function canyonBackdrop(s: Phaser.Scene, approach = false) {
   lanternTextures(s)
   if (!s.textures.exists('madyan-noon')) {
     sky(s, false).save(s, 'madyan-noon')
@@ -356,6 +356,7 @@ export function canyonBackdrop(s: Phaser.Scene) {
       repeat: -1,
     })
   }
+  if (approach) return { sun, dusk: dusk.setAlpha(0), cliffs }
   image(s, 1740, 135, 'shade-tree').setOrigin(0.5, 1).setDepth(2)
   image(s, madyan.well.x, madyan.well.y - 52.5, 'well')
     .setOrigin(0.5, 0)

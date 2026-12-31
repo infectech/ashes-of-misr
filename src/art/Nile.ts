@@ -286,7 +286,7 @@ function palace() {
   wings(p, 290, 59, 83)
   return p
 }
-export function nileBackdrop(s: Phaser.Scene) {
+export function nileBackdrop(s: Phaser.Scene, approach = false) {
   if (!s.textures.exists('nile-sky')) {
     dawn().save(s, 'nile-sky')
     horizon().save(s, 'nile-city')
@@ -330,6 +330,7 @@ export function nileBackdrop(s: Phaser.Scene) {
     .setAlpha(0.25)
     .setScale(0.85, 0.42)
   s.tweens.add({ targets: fog, x: 160, y: 97, duration: 27000, yoyo: true, repeat: -1 })
+  if (approach) return
   for (const [x, y] of nile.watches)
     image(s, x - 12, y - 45, 'arcade')
       .setOrigin(0.1, 0)

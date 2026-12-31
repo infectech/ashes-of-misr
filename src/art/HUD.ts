@@ -1,6 +1,5 @@
 import Phaser from 'phaser'
 import { state } from '../state/GameState'
-import { label } from './Font'
 import { Pixels } from './Pixels'
 import { image, jewel, circle, bronze, frame, type } from './Finish'
 import { ink, cream, gold } from '../config'
@@ -226,7 +225,7 @@ export class Touch {
       if (a === 'KeyL') button.setVisible(state.staffUnlocked)
       this.buttons.set(a, button)
       button.on('pointerdown', (p: Phaser.Input.Pointer) => {
-        if (s.ended || s.paused) return
+        if (s.ended || s.paused || s.busy) return
         this.pressed.set(p.id, a)
         button.setAlpha(1)
         if (s.chapter === 3 && a === 'KeyC') {
@@ -252,8 +251,6 @@ export class Touch {
       this.pressed.delete(p.id)
       if (a && !this.held(a)) this.buttons.get(a)?.setAlpha(0.5)
     }
-    if (s.chapter === 3)
-      label(s, 266, 97, 'TAP DASH / HOLD PULSE', '#d6aa70').setScale(0.35).setDepth(123)
     s.input.on('pointerup', up)
     s.input.on('pointerupoutside', up)
     s.input.on('gameout', () => this.reset())

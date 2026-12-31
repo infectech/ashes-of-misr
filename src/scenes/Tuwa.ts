@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { basalt, valleyBackdrop } from '../art/Tuwa'
 import { image } from '../art/Finish'
 import { label } from '../art/Font'
+import { pill } from './Story'
 import { tuwa, valley, type Floor } from '../levels/levelData'
 import { start, state, finish, unlockStaff } from '../state/GameState'
 import { mountain, sound } from '../utils/AudioSynth'
@@ -27,7 +28,7 @@ export class Tuwa {
   private beacon: Phaser.GameObjects.Image
   private prompt: Phaser.GameObjects.Container
   private zoneLabel: Phaser.GameObjects.Image
-  private hint: Phaser.GameObjects.Image
+  private hint: Phaser.GameObjects.Container
   private windbreaks: { x: number; y: number }[] = []
   private lamps: { x: number; y: number; halo: Phaser.GameObjects.Image }[] = []
   private weak: {
@@ -120,22 +121,8 @@ export class Tuwa {
       .lineBetween(x, y - 1, x + 3, y - 24)
       .lineBetween(x + 3, y - 24, x + 7, y - 26)
       .lineBetween(x + 7, y - 26, x + 9, y - 22)
-    const text = label(
-      s,
-      0,
-      -4,
-      s.touch ? 'Tap: inspect the staff' : "[E] The Shepherd's Staff",
-      '#fff1d0',
-    )
-      .setScrollFactor(1)
-      .setScale(0.39)
-    this.prompt = s.add
-      .container(x, y - 39, [
-        s.add.rectangle(0, 0, 128, 14, 0x14131a, 0.92).setStrokeStyle(0.5, 0xe8a848),
-        text,
-      ])
-      .setDepth(23)
-      .setSize(128, 20)
+    this.prompt = pill(s, x, y - 39, s.touch ? 'Inspect' : '[E] Inspect')
+      .setSize(52, 30)
       .setInteractive()
       .setVisible(false)
     this.prompt.on(
@@ -149,18 +136,7 @@ export class Tuwa {
       .setScrollFactor(0)
       .setDepth(101)
       .setScale(0.45)
-    this.hint = label(
-      s,
-      160,
-      47,
-      s.touch
-        ? 'Hold brace beside stone against the wind'
-        : 'S / DOWN  Brace behind stone     SPACE  Jump     C  Dash',
-      '#d4c9af',
-    )
-      .setScrollFactor(0)
-      .setDepth(101)
-      .setScale(0.35)
+    this.hint = pill(s, 0, 0, s.touch ? 'Brace' : '[S] Brace')
     this.opening = s.hero.y < 550
     this.threshold = s.hero.y < 175
     s.events.once('shutdown', () => mountain(null))
@@ -241,8 +217,9 @@ export class Tuwa {
       this.windbreaks.some((b) => Math.abs(p.y - b.y) < 3 && p.x <= b.x - 8 && p.x > b.x - 36)
     this.push = this.sheltered ? 0 : this.gust * (on ? 24 : 33) * (p.crouching ? 0.3 : 1)
     mountain({ wind: (1 - calm) * (0.3 + this.gust * 0.5), hum: calm * 0.025 })
-    this.hint.setVisible(!this.awakened && zone < 2)
-    this.hint.setTint(this.sheltered ? 0xe8a848 : 0xffffff)
+    const rock = this.windbreaks.find((b) => Math.abs(p.y - b.y) < 4 && Math.abs(p.x - b.x) < 36)
+    this.hint.setVisible(!!rock && !this.sheltered && zone < 2)
+    if (rock) this.hint.setPosition(rock.x, rock.y - 37)
     this.prompt.setVisible(
       Math.abs(p.x - tuwa.landmark.x) < 42 && Math.abs(p.y - tuwa.landmark.y) < 28,
     )

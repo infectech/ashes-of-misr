@@ -41,8 +41,29 @@ export function seaSky(s: Phaser.Scene, dawn = false) {
     .setScrollFactor(0)
     .setDepth(dawn ? -29 : -30)
 }
+export function shoreBackdrop(s: Phaser.Scene) {
+  seaSky(s)
+  const coast = s.add.graphics().setDepth(-25).setScrollFactor(0.18, 0)
+  for (let x = -30; x < 800; x += 21) {
+    coast.fillStyle(0x0c1522).fillTriangle(x - 36, 113, x, 79 + ((x * x) % 31), x + 46, 113)
+  }
+  const water = s.add.graphics().setDepth(-20).setScrollFactor(0)
+  water.fillStyle(0x11293b).fillRect(0, 109, 320, 71)
+  water.fillStyle(0x3f6173).fillRect(0, 109, 320, 0.5)
+  const shimmer = s.add.graphics().setDepth(-19).setScrollFactor(0)
+  const random = rng(726)
+  for (let i = 0; i < 320; i++) {
+    const x = random() * 340 - 10,
+      y = random() * 58
+    const moonlit = Math.abs(x - 205) < 9 + y * 0.5
+    shimmer
+      .fillStyle(moonlit ? 0xd3e3f4 : 0x5e869c, random() * 0.54)
+      .fillRect(x, 110 + y, 2 + random() * 11, 0.5)
+  }
+  s.tweens.add({ targets: shimmer, x: -6, alpha: 0.56, duration: 1900, repeat: -1, yoyo: true })
+}
 export function seaTerrain(s: Phaser.Scene, x: number, w: number, h: number, weak = false) {
-  const key = `sea-silt-${x}`
+  const key = `sea-silt-${x}-${w}-${h}-${weak}`
   if (s.textures.exists(key)) return key
   const p = new Pixels(w * 2, h * 2),
     r = rng(x + 617),

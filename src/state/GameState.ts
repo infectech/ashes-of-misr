@@ -1,5 +1,7 @@
 const key = 'ashes-of-misr-save'
 type Save = {
+  approach: boolean
+  scrolls: number[]
   staffUnlocked: boolean
   hasRun: boolean
   chapter: number
@@ -10,6 +12,8 @@ type Save = {
 }
 function load(): Save {
   const fresh = {
+    approach: true,
+    scrolls: [],
     staffUnlocked: false,
     hasRun: false,
     chapter: 0,
@@ -31,6 +35,8 @@ function load(): Save {
       return {
         ...fresh,
         ...data,
+        approach: data.approach === true || (data.approach === undefined && !data.checkpoint),
+        scrolls: Array.isArray(data.scrolls) ? data.scrolls.filter(Number.isInteger) : [],
         staffUnlocked: data.staffUnlocked === true || data.cleared.includes(2),
         hasRun:
           data.hasRun ?? (data.checkpoint > 0 || data.cleared.length > 0 || data.chapter !== 3),
@@ -48,10 +54,11 @@ export function persist() {
     /* Keep the in-memory save. */
   }
 }
-export function start(chapter: number, checkpoint = 0) {
+export function start(chapter: number, checkpoint?: number, approach = checkpoint === undefined) {
+  state.approach = approach
   state.hasRun = true
   state.chapter = chapter
-  state.checkpoint = checkpoint
+  state.checkpoint = checkpoint ?? 0
   persist()
 }
 export function unlockStaff() {

@@ -356,12 +356,13 @@ export function terrain(
   x: number,
   w: number,
   h: number,
+  top: number,
   weak = false,
 ) {
-  const key = `tile-${id}-${x}`
+  const key = `tile-${id}-${x}-${w}-${h}-${weak}`
   if (s.textures.exists(key)) {
     if (!weak)
-      image(s, x, levels[id].floors.find((v) => v[0] === x)![1], key + '-rubble')
+      image(s, x, top, key + '-rubble')
         .setOrigin(0, 1)
         .setDepth(3)
     return key
@@ -457,7 +458,7 @@ export function terrain(
       rubble.line(a - 3, 16 - h, a + 2, 16 - h, rock)
       rubble.line(a + 2, 16 - h, a + m, 15, blend(rock, edge, 0.25))
     }
-    image(s, x, levels[id].floors.find((v) => v[0] === x)![1], rubble.save(s, key + '-rubble'))
+    image(s, x, top, rubble.save(s, key + '-rubble'))
       .setOrigin(0, 1)
       .setDepth(3)
   }
