@@ -32,11 +32,16 @@ async function run(chapter, upper) {
   try {
     await page.goto(server.resolvedUrls.local[0] + '?test')
     await page.waitForFunction(() => window.game?.scene.isActive('title'))
-    await page.evaluate(async (i) => {
-      const { start } = await import('/src/state/GameState.ts')
-      start(i)
-      window.game.scene.getScene('title').scene.start('game')
-    }, chapter)
+    await page.evaluate(
+      async ([i, mode]) => {
+        const { start, modes, state } = await import('/src/state/GameState.ts')
+        if (!modes.includes(mode)) throw Error(`Unknown difficulty: ${mode}`)
+        state.difficulty = modes.indexOf(mode)
+        start(i)
+        window.game.scene.getScene('title').scene.start('game')
+      },
+      [chapter, process.argv[2] ?? 'Standard'],
+    )
     await page.waitForFunction(() => window.game.scene.getScene('game').clock > 50)
     await page.keyboard.down('d')
     const report = await page.evaluate(
@@ -53,6 +58,9 @@ async function run(chapter, upper) {
           const end = (reason) =>
             resolve({
               reason,
+              hp: p.hp,
+              clock: s.clock,
+              enemies: s.foes.filter((e) => e.active).map((e) => [e.kind, e.x, e.hp, e.phase]),
               x: Math.round(p.x),
               y: Math.round(p.y),
               history,
@@ -65,12 +73,34 @@ async function run(chapter, upper) {
             end(state.approach ? 'reset' : 'crossed')
           })
           function drive() {
-            if (s.ended || s.clock > 42000) return end('stopped')
+            if (s.ended || s.clock > 60000) return end('stopped')
             if (s.busy || s.freeze) return
             if (s.story.nearby >= 0) sites.add(s.story.nearby)
             if (s.story.heard) echo = true
             if (state.checkpoint) checkpoints.add(state.checkpoint)
             if (!p.body.blocked.down || p.lock) return
+            const boss = s.foes.find((e) => e.mini && e.active && Math.abs(e.x - p.x) < 80)
+            p.keys.A.isDown = !!boss && boss.x < p.x - 5
+            p.keys.D.isDown = !p.keys.A.isDown
+            if (boss && Math.abs(boss.x - p.x) < 32) {
+              if (boss.phase === 'windup') {
+                if (boss.timer < 65) p.command('KeyK')
+              } else if (boss.phase !== 'attack') p.command('KeyJ')
+              return
+            }
+            const threat = s.foes.find(
+              (e) => e.active && Math.abs(e.y - p.y) < 24 && e.x >= p.x - 4 && e.x - p.x < 40,
+            )
+            if (
+              threat &&
+              threat.phase === 'windup' &&
+              threat.kind !== 'executioner' &&
+              threat.timer < 70 &&
+              p.parryCooldown <= 0
+            ) {
+              p.command('KeyK')
+              return
+            }
             if (
               s.gates.some((g) => g.wall.active && Math.abs(g.wall.x - p.x) < 55) ||
               s.foes.some((e) => e.active && e.kind === 'sorcerer' && Math.abs(e.x - p.x) < 52)
@@ -113,6 +143,7 @@ try {
   for (const upper of [true, false])
     results.push(...(await Promise.allSettled(jumps.map((_, chapter) => run(chapter, upper)))))
   for (const result of results) if (result.status === 'rejected') throw result.reason
+  console.log('All routes passed')
 } finally {
   await browser.close()
   await server.close()

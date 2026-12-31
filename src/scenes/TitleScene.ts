@@ -3,11 +3,14 @@ import { camera, image, vignette } from '../art/Finish'
 import { banner } from '../art/World'
 import Phaser from 'phaser'
 import { gold, cream, bone } from '../config'
-import { state, persist, start } from '../state/GameState'
+import { modes, state, persist, start } from '../state/GameState'
 import { label } from '../art/Font'
 import { sound, score, volume, unlockAudio } from '../utils/AudioSynth'
 import { levels, roman } from '../levels/levelData'
+import { camp } from './Camp'
+import { serif } from './Story'
 export function motes(s: Phaser.Scene, n = 48) {
+  if (state.reducedMotion) return
   for (let i = 0; i < n; i++) {
     const x = Math.random() * 345,
       y = Math.random() * 210
@@ -192,7 +195,23 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(140)
       .setInteractive({ useHandCursor: true })
     help.on('pointerdown', () => this.scene.start('controls'))
+    let settings: ReturnType<typeof camp> | undefined
+    const summary = () => `[T]  ${modes[state.difficulty]}  ·  Relics ${state.equipped.length}/2`
+    const trial = serif(this, 96, 170, summary(), 15, '#ffce87').setDepth(140)
+    const configure = () => {
+      settings = camp(this, () => {
+        settings = undefined
+        trial.setText(summary())
+      })
+    }
+    this.add
+      .zone(96, 170, 130, 14)
+      .setDepth(141)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', configure)
     hotkeys(this, (k) => {
+      if (settings) return settings(k)
+      if (k === 'KeyT') return configure()
       if (k === 'KeyM') toggle()
       else if (k === 'KeyH') this.scene.start('controls')
       else if (k === 'Escape' && mode !== 'home') open('home', mode === 'confirm' ? 0 : 3)

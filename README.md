@@ -29,10 +29,21 @@ Open the URL Vite prints. **New Game** starts Chapter I, The Reed Basket. **Cont
 | F | Toggle desktop fullscreen (also available on the title screen) |
 | M | Mute or restore music and effects |
 | H on the title screen | Show controls |
+| T or tap the difficulty on the title screen | Choose difficulty, reduced motion and relics |
 
 Desktop play requests fullscreen when you start or resume, falling back to a fitted canvas if the browser disallows it. Rotate touch devices to landscape to play. Turning back to portrait suspends gameplay and silences the mix until the game is visible again.
 
 Each chapter opens with a 2.8-second title card, then a playable approach with a witness and two checkpoints. The first scroll lies along the main path. Climb the upper ledges for the second, or take the lower path to continue. After the midpoint fade, look for the third scroll. Discoveries are saved immediately, even before the chapter is complete.
+
+## Trial of Iron
+
+Story, Standard (default) and Trial grant 8, 6 and 4 health respectively. Trial limits you to two dashes and has the shortest parry window. Reduced motion follows the device preference until changed. It removes camera shake, full-screen lightning flashes and combat hit-stop, and reduces particles. Settings persist across runs.
+
+Read the second scroll in each chapter to unlock its relic. Equip up to two from the title screen. The Reed Band slows detection, Desert Sandals shorten dash recharge, the Traveler’s Cloak reduces wind and prevents frost from draining dash charges, the Bronze Bracer builds enemy posture damage faster, and the Salt Pendant halves stumble time during the crossing.
+
+Watch for glowing vents, falling stones and lightning markers. Jump over flames, move clear of marked ground or dash through the strike. On the peaceful ascent, brace against frost with S or Down. During the sea chase, lightning costs time instead of health.
+
+In Chapters II and IV, defeat the Ravine Warden and Iron Marshal to leave their respective approaches. Both chain attacks when wounded. The Marshal guards frontal attacks and sends out a ground wave. Fill the amber bar beneath enemy health with strikes, parries or a pulse against a raised guard. Strike again while **BROKEN** is visible for bonus damage. Parry arrows to return them and dodge the executioner’s red-marked axe blow.
 
 ## Chapter I — The Reed Basket
 
@@ -54,7 +65,7 @@ Press E or tap the staff landmark at the Threshold of Tuwa to inspect it. Wind a
 
 A 4,200-pixel combat gauntlet crosses the Outer Colonnade, Hall of Sorcerers, Nine Signs Gallery and Throne Courtyard. Bronze dusk gives way to crimson skies and an ash storm. Three lit stone lanterns restore health and dash charges and save progress. Old placeholder-map checkpoints safely restart at the new entrance.
 
-All combat abilities are enabled, including Staff Pulse on direct Chapter IV entry. Press L to shatter both shadow doors and sorcerer illusions, or reflect serpent projectiles back into enemies. Inspect the shattered rod with E or its touch prompt. Jump quickly between the Gallery’s collapsing arches. The Royal Champion alternates a two-strike cleave, long lunge and leaping dust-wave slam; his second phase adds mirage serpents. Parry the telegraphed strikes for a long punish window, and jump or pulse the ground waves. Defeating him plays the collapse and ending caption, saves Chapter IV’s Chronicle and unlocks the fifth chapter.
+All combat abilities are enabled, including Staff Pulse on direct Chapter IV entry. Press L to shatter both shadow doors and sorcerer illusions, or reflect serpent projectiles back into enemies. Inspect the shattered rod with E or its touch prompt. Jump quickly between the Gallery’s collapsing arches. The Royal Champion chooses a two-strike cleave, long lunge or leaping dust-wave slam based on your position. At 65% health he adds mirage serpents. At 30% he closes distance faster and shortens his recovery. Parry the telegraphed strikes for a long punish window, and jump or pulse the ground waves. Defeating him plays the collapse and ending caption, saves Chapter IV’s Chronicle and unlocks the fifth chapter.
 
 On mobile, the four combat rings are Jump, Slash, Parry and **tap Dash / hold Staff Pulse**. Hold the dash ring for 280 ms to pulse instead of dashing. All rings rest at 50% opacity.
 
@@ -69,7 +80,8 @@ Clearing the eastern ledge holds the frame, collapses the sea over the chariots,
 ## Build and verify
 
 - `npm run build` runs strict TypeScript checks and emits the static game in `dist/`. Serve that directory over HTTP, or use `npm run preview` locally.
-- `npm test` (or `npm run test:court`) uses Playwright with installed Google Chrome to verify Chapter IV combos, parries, pulse shatters/reflections, the rod, lantern persistence, keyboard-driven arch traversal, both boss phases and all attacks, the collapse, Chronicle unlock, Level V entry and four-button mobile controls. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
+- `npm test` (or `npm run test:court`) uses Playwright with installed Google Chrome to verify Chapter IV combos, parries, pulse shatters/reflections, the rod, lantern persistence, keyboard-driven arch traversal, all three boss phases and attacks, the collapse, Chronicle unlock, Level V entry and four-button mobile controls. It starts and stops a separate local Vite server. Set `BROWSER_CHANNEL` to `msedge` if using Edge.
+- `npm run test:trial` checks saved equipment and difficulty, reduced motion, combat mechanics, miniboss follow-ups and frost protection.
 - `npm run test:routes` traverses both paths of all five approaches, checking the witnesses, shrine access, checkpoints and midpoint transitions.
 - `npm run test:story` checks title locks, mouse input, touch controls, all 15 scrolls, pausing and persistence in Chronicles.
 - `npm run test:exile` plays Chapter II from the midpoint, including a timed parry, pause-safe crumbling bridges, dusk transition, the sealed gate, pushing and pulling the well-stone, oasis checkpoint restoration, Chronicle persistence and continuation into Chapter III.

@@ -23,7 +23,19 @@ export const poses = [
   'heave',
 ] as const
 export type Pose = (typeof poses)[number]
-export const actors = ['traveler', 'raider', 'spearman', 'champion', 'sorcerer', 'hound'] as const
+export const actors = [
+  'traveler',
+  'raider',
+  'spearman',
+  'champion',
+  'sorcerer',
+  'hound',
+  'shield',
+  'archer',
+  'executioner',
+  'warden',
+  'marshal',
+] as const
 export const FW = 160,
   FH = 96
 function hound(pose: Pose) {
@@ -38,7 +50,10 @@ function hound(pose: Pose) {
     const x = 80 + d * 12
     for (const side of [-1, 1]) {
       const toe = x + (leap ? d * 13 : low ? -4 : 0) + side * (pose === 'stride' ? 8 : 3)
-      p.poly([x - 4, y, x + 4, y, toe + 1, 92, toe + 5, 94, toe + 5, 96, toe - 2, 96, toe - 3, 89], ink)
+      p.poly(
+        [x - 4, y, x + 4, y, toe + 1, 92, toe + 5, 94, toe + 5, 96, toe - 2, 96, toe - 3, 89],
+        ink,
+      )
       if (side === 1) p.line(x + 2, y + 4, toe, 92, fur)
     }
   }
@@ -110,15 +125,25 @@ function hound(pose: Pose) {
 function actor(kind: Kind | 'traveler', pose: Pose) {
   if (kind === 'hound') return hound(pose)
   const p = new Pixels(FW, FH),
-    boss = kind === 'champion',
+    boss = kind === 'champion' || kind === 'warden' || kind === 'marshal',
     hero = kind === 'traveler',
     mage = kind === 'sorcerer',
-    soldier = boss || kind === 'spearman',
+    soldier = boss || kind === 'spearman' || kind === 'shield' || kind === 'executioner',
     run = pose === 'stride',
     low = pose === 'dash' || pose === 'crouch',
     attack = ['cut', 'rise', 'finish', 'thrust'].includes(pose),
     lean =
-      pose === 'hurt' ? -5 : pose === 'heave' ? 7 : pose === 'crouch' ? 4 : low ? 12 : attack ? 6 : 0
+      pose === 'hurt'
+        ? -5
+        : pose === 'heave'
+          ? 7
+          : pose === 'crouch'
+            ? 4
+            : low
+              ? 12
+              : attack
+                ? 6
+                : 0
   const base = boss ? 72 : hero ? 48 : 52,
     k = base / 50,
     bob = pose === 'breathe' || pose === 'step' ? 1 : 0
@@ -151,7 +176,19 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
     const a = d * step,
       b = (pose === 'jump' && d < 0) || (pose === 'step' && d > 0) ? 7 : 0
     poly(ink, -5, 23, 5, 23, a + 3, b + 5, a + 7, b + 2, a + 7, b, a - 3, b, a - 2, b + 10)
-    poly(d < 0 ? dark : '#554047', d * 3, 21, a + 2, b + 14, a + 1, b + 6, a - 2, b + 5, a - 2, b + 11)
+    poly(
+      d < 0 ? dark : '#554047',
+      d * 3,
+      21,
+      a + 2,
+      b + 14,
+      a + 1,
+      b + 6,
+      a - 2,
+      b + 5,
+      a - 2,
+      b + 11,
+    )
     line(bronze, a - 2, b + 5, a + 1, b + 6)
     line(brass, a - 2, b + 12, a + 2, b + 13)
     line(steel, a + 2, b + 4, a + 5, b + 2)
@@ -301,7 +338,35 @@ function actor(kind: Kind | 'traveler', pose: Pose) {
     p.disc(X(14, 47), Y(47), 4, ink)
     p.disc(X(14, 47), Y(47), 2, mage ? silk : bright)
     line(bright, 14, 53, 14, 51)
-  } else if (kind === 'raider') {
+  } else if (kind === 'archer') {
+    const pull = pose === 'coil' ? 1 : 13
+    for (const d of [-1, 1]) {
+      line(brass, 21, 26, 18, 26 + 14 * d)
+      line(bright, 18, 26 + 14 * d, 11, 26 + 21 * d)
+      line(steel, 11, 26 + 21 * d, pull, 26)
+    }
+    line(bright, pull, 26, 31, 26)
+    poly(steel, 28, 29, 36, 26, 28, 23)
+    line(bronze, -13, 18, -17, 46)
+    line(brass, -10, 18, -14, 49)
+  } else if (kind === 'shield' || kind === 'marshal') {
+    const a = attack ? 23 : 14
+    poly(ink, a - 9, 35, a, 40, a + 10, 36, a + 9, 12, a, 5, a - 9, 12)
+    poly(bronze, a - 7, 34, a, 38, a + 8, 34, a + 7, 14, a, 8, a - 7, 14)
+    line(bright, a - 7, 34, a, 38)
+    line(brass, a, 38, a, 9)
+    p.disc(X(a, 23), Y(23), 5, brass)
+    p.disc(X(a, 23), Y(23), 3, dark)
+    line(steel, a + 6, 25, a + 25, attack ? 25 : 40)
+  } else if (kind === 'executioner') {
+    const a = pose === 'coil' ? 1 : attack ? 44 : 24,
+      b = pose === 'coil' ? 68 : attack ? 15 : 49
+    line(brass, 4, 23, a, b)
+    line(bronze, 5, 23, a + 1, b)
+    poly(steel, a - 5, b + 6, a + 9, b + 9, a + 12, b, a + 9, b - 9, a - 5, b - 5)
+    line(cream, a + 9, b + 9, a + 12, b)
+    line(cream, a + 12, b, a + 9, b - 9)
+  } else if (kind === 'raider' || kind === 'warden') {
     if (pose === 'coil') {
       poly(bronze, 3, 25, 10, 42, 14, 59, 16, 51, 14, 40, 6, 24)
       line(bright, 5, 25, 14, 44)

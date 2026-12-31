@@ -1,4 +1,14 @@
-export type Kind = 'spearman' | 'sorcerer' | 'raider' | 'hound' | 'champion'
+export type Kind =
+  | 'spearman'
+  | 'sorcerer'
+  | 'raider'
+  | 'hound'
+  | 'champion'
+  | 'shield'
+  | 'archer'
+  | 'executioner'
+  | 'warden'
+  | 'marshal'
 export type Floor = [left: number, top: number, width: number, crumble?: boolean]
 export interface Level {
   name: string
@@ -61,10 +71,11 @@ export const court: Level = {
   ],
   enemies: [
     ['spearman', 225, 140],
+    ['archer', 332, 140],
     ['spearman', 490, 140],
-    ['spearman', 660, 140],
+    ['shield', 660, 140],
     ['sorcerer', 865, 140],
-    ['spearman', 978, 140],
+    ['executioner', 978, 140],
     ['sorcerer', 1069, 119],
     ['spearman', 1258, 140],
     ['champion', 1905, 140],

@@ -1,6 +1,6 @@
 import { haptic } from '../scenes/Court'
 import Phaser from 'phaser'
-import { state } from '../state/GameState'
+import { state, rules } from '../state/GameState'
 import { speed, jump, grace } from '../config'
 import { sound } from '../utils/AudioSynth'
 import type { Pose } from '../art/Actors'
@@ -20,7 +20,7 @@ export type PlayerMode =
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body
   mode: PlayerMode = 'Idle'
-  hp = 6
+  hp = rules().hp
   facing = 1
   combo = 0
   comboTime = 0
@@ -29,7 +29,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   jumpBuffer = 0
   elapsed = 0
   lock = 0
-  charges = 3
+  charges = rules().charges
   recharge = 0
   relic = 0
   steps = 0
@@ -107,26 +107,33 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         return
       }
       this.enter('StaffStrike', 300)
-      this.relic = 800
+      this.relic = rules().pulse
       this.setVelocityX(0)
       sound('pulse')
     }
   }
-  hurt(from: number) {
+  restore() {
+    this.hp = rules().hp
+    this.charges = rules().charges
+    this.recharge = 0
+  }
+  hurt(from: number, damage = 1) {
     if (this.invuln > 0 || !this.hp) return
-    this.hp--
-    this.invuln = 940
+    this.hp = Math.max(0, this.hp - damage)
+    this.invuln = rules().immunity
     this.enter(this.hp ? 'Hurt' : 'Dead', 205)
     this.setVelocity(from * 75, -93)
+    this.worldScene.hurtFlash()
     this.worldScene.impact(this.x, this.y - 10, false)
     sound('hurt')
     if (!this.hp) this.worldScene.die()
   }
   guard() {
-    if (this.mode !== 'Parry' || this.elapsed > 195) return false
+    if (this.mode !== 'Parry' || this.elapsed > rules().parry) return false
     this.invuln = 360
     this.parries++
     this.worldScene.impact(this.x + this.facing * 10, this.y - 12, true)
+    this.worldScene.parryBurst(this.x + this.facing * 10, this.y - 12)
     this.lock = 65
     sound('parry')
     haptic()
@@ -142,14 +149,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.relic -= dt
     this.parryCooldown -= dt
     this.steps -= dt
-    if (this.charges < 3) {
+    if (this.charges < rules().charges) {
       this.recharge += dt
-      if (this.recharge >= 690) {
+      if (this.recharge >= rules().dash * (state.equipped.includes(1) ? 0.75 : 1)) {
         this.charges++
         this.recharge = 0
       }
     }
-    this.setAlpha(this.invuln > 0 && Math.floor(t / 60) % 2 ? 0.57 : 1)
+    this.setAlpha(
+      state.reducedMotion
+        ? this.invuln > 0
+          ? 0.78
+          : 1
+        : this.invuln > 0 && Math.floor(t / 60) % 2
+          ? 0.57
+          : 1,
+    )
     const dir = s.sea ? 1 : Number(this.right) - Number(this.left)
     const on = b.blocked.down || b.touching.down
     this.coyote = on ? (s.sea ? 120 : grace) : Math.max(0, this.coyote - dt)
@@ -170,13 +185,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         sound('slash', this.combo)
       } else {
         if (this.crouching && on && b.velocity.y >= 0) {
-          this.setVelocityX(dir * 22 - (s.tuwa?.push ?? 0))
+          this.setVelocityX(dir * 22 - (s.tuwa?.push ?? 0) * (state.equipped.includes(2) ? 0.6 : 1))
           this.mode = 'Crouch'
           this.pose('crouch')
           this.slashBuffer = 0
           return
         }
-        const wind = s.tuwa ? s.tuwa.push : (s.madyan?.gust ?? 0) * (on ? 8 : 20)
+        const wind =
+          (s.tuwa ? s.tuwa.push : (s.madyan?.gust ?? 0) * (on ? 8 : 20)) *
+          (state.equipped.includes(2) ? 0.6 : 1)
         this.setVelocityX(
           Phaser.Math.Linear(
             b.velocity.x,

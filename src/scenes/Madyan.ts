@@ -81,14 +81,16 @@ export class Madyan {
     const glow = image(s, camp - 17, 127, 'lamp-halo')
       .setDepth(8)
       .setBlendMode(Phaser.BlendModes.ADD)
-    s.tweens.add({
-      targets: glow,
-      scale: 0.67,
-      alpha: 0.8,
-      duration: 310,
-      yoyo: true,
-      repeat: -1,
-    })
+    if (state.reducedMotion) glow.setScale(0.67).setAlpha(0.8)
+    else
+      s.tweens.add({
+        targets: glow,
+        scale: 0.67,
+        alpha: 0.8,
+        duration: 310,
+        yoyo: true,
+        repeat: -1,
+      })
     this.light(s.hero.x)
   }
   inspect() {
@@ -122,7 +124,7 @@ export class Madyan {
     if (t >= this.nextScrape) {
       this.nextScrape = t + 160
       s.dust(rock.x - move * 14, well.y)
-      s.cameras.main.shake(95, 0.0015)
+      if (!state.reducedMotion) s.cameras.main.shake(95, 0.0015)
       sound('scrape')
     }
     if (Math.abs(rock.x - well.x) >= travel) {
@@ -248,17 +250,25 @@ export class Madyan {
     s.hud.pause.setVisible(false)
     s.touch?.buttons.forEach((b) => b.setVisible(false))
     cam.stopFollow().removeBounds()
-    s.tweens.add({
-      targets: cam,
-      scrollY: -69,
-      duration: 4600,
-      ease: 'Sine.easeInOut',
-      onUpdate: () => this.oasis(s.time.now),
-      onComplete: () => {
+    if (state.reducedMotion) {
+      cam.setScroll(cam.scrollX, -69)
+      this.oasis(s.time.now)
+      s.time.delayedCall(1600, () => {
         this.busy = false
         s.win()
-      },
-    })
+      })
+    } else
+      s.tweens.add({
+        targets: cam,
+        scrollY: -69,
+        duration: 4600,
+        ease: 'Sine.easeInOut',
+        onUpdate: () => this.oasis(s.time.now),
+        onComplete: () => {
+          this.busy = false
+          s.win()
+        },
+      })
   }
   tick(t: number, dt: number) {
     const s = this.s,
@@ -299,7 +309,7 @@ export function bridge(s: GameScene, obj: Phaser.GameObjects.Image, y: number) {
       delay: 60,
       repeat: 8,
       callback: () => {
-        obj.x = x + Math.round(Math.random() * 2 - 1)
+        if (!state.reducedMotion) obj.x = x + Math.round(Math.random() * 2 - 1)
         const pebble = s.add
           .rectangle(x + (Math.random() - 0.5) * obj.displayWidth, y + 11, 2, 2, 0xb68251)
           .setDepth(5)

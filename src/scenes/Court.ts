@@ -104,7 +104,7 @@ export class Court {
     this.arenaWall = this.s.add.rectangle(1688, 86, 8, 108, 0x39272b, 0.85).setDepth(5)
     this.s.physics.add.existing(this.arenaWall, true)
     this.s.physics.add.collider(this.s.hero, this.arenaWall)
-    this.s.cameras.main.shake(200, 0.003)
+    if (!state.reducedMotion) this.s.cameras.main.shake(200, 0.003)
   }
   collapse(boss: Enemy) {
     boss.body.enable = false
@@ -115,14 +115,16 @@ export class Court {
     this.s.physics.pause()
     this.s.ended = true
     this.s.caption(iron.ending, 5500)
-    this.s.tweens.add({
-      targets: boss,
-      angle: -82,
-      y: 147,
-      alpha: 0.12,
-      duration: 1300,
-      delay: 160,
-    })
+    if (state.reducedMotion) boss.setAlpha(0.12)
+    else
+      this.s.tweens.add({
+        targets: boss,
+        angle: -82,
+        y: 147,
+        alpha: 0.12,
+        duration: 1300,
+        delay: 160,
+      })
     this.s.time.delayedCall(4500, () => {
       this.arenaWall?.destroy()
       this.s.ended = false
@@ -138,7 +140,7 @@ export class Court {
       this.zone = zone
       this.zoneLabel.setTexture(labelTexture(s, iron.zones[zone]))
     }
-    this.phaseTwo = !!boss?.activeBoss && boss.hp < boss.maxHp / 2
+    this.phaseTwo = !!boss?.activeBoss && boss.stage >= 2
     this.skyMix = Phaser.Math.Clamp((p.x - 390) / 310, 0, 1)
     this.stormMix = Phaser.Math.Clamp((p.x - 1500) / 220, 0, 1)
     this.skies[1].setAlpha(this.skyMix)
@@ -152,8 +154,7 @@ export class Court {
       for (const x of iron.checkpoints)
         if (p.x >= x + 5 && p.x < x + 65 && x > state.checkpoint) {
           start(3, x)
-          p.hp = 6
-          p.charges = 3
+          p.restore()
           s.caption('STONE LANTERN KINDLED\nHealth and resolve restored.', 1900)
           sound('chime')
         }
@@ -162,7 +163,7 @@ export class Court {
       f = this.flare.clear(),
       detail = this.seals.clear()
     if (this.phaseTwo) g.fillStyle(0x0b0910, 0.18).fillRect(0, 0, 320, 180)
-    const count = this.phaseTwo ? 150 : zone >= 2 ? 112 : 40
+    const count = (this.phaseTwo ? 150 : zone >= 2 ? 112 : 40) * (state.reducedMotion ? 0.35 : 1)
     for (let i = 0; i < count; i++) {
       const x = (i * 71 + 640 - ((t * (0.013 + (i % 4) * 0.007)) % 320)) % 320
       const y = (i * 43 + t * (0.013 + (i % 3) * 0.006)) % 180

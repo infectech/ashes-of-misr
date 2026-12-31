@@ -1,7 +1,8 @@
 import { Sea } from './Sea'
 import { seaTerrain, shoreBackdrop } from '../art/Sea'
 import { journeys } from '../levels/journeys'
-import { Story, captionBar, pill, titleCard } from './Story'
+import { Story, captionBar, pill, titleCard, serif } from './Story'
+import { Hazards } from './Hazards'
 import { canyonBackdrop } from '../art/Madyan'
 import { valleyBackdrop } from '../art/Tuwa'
 import { Court, haptic } from './Court'
@@ -34,6 +35,7 @@ type Snake = {
   art: Phaser.GameObjects.Graphics
   reflected?: boolean
   wave?: boolean
+  arrowSlope?: number
 }
 export class GameScene extends Phaser.Scene {
   chapter = 0
@@ -47,6 +49,7 @@ export class GameScene extends Phaser.Scene {
   madyan?: Madyan
   court?: Court
   tuwa?: Tuwa
+  hazards?: Hazards
   story!: Story
   locked = false
   approach = false
@@ -88,6 +91,7 @@ export class GameScene extends Phaser.Scene {
     this.tuwa = undefined
     this.nile = undefined
     this.madyan = undefined
+    this.hazards = undefined
     if (data?.splash) this.cameras.main.fadeIn(310, 10, 13, 20)
     this.time.paused = false
     this.tweens.resumeAll()
@@ -239,6 +243,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.story = new Story(this)
+    this.hazards = new Hazards(this)
     this.pauseIcon = this.add
       .zone(305, 13, 24, 22)
       .setScrollFactor(0)
@@ -438,12 +443,43 @@ export class GameScene extends Phaser.Scene {
   caption(text: string, duration = 4000) {
     if (this.message) {
       this.tweens.killTweensOf(this.message)
-      this.message.destroy()
+      if (this.message.active) this.message.destroy()
     }
     this.message = captionBar(this, text, duration)
   }
+  floatText(x: number, y: number, text: string, color = '#ffd38b') {
+    const t = serif(this, x, y, text, 13, color).setDepth(19).setAlpha(0.95)
+    this.tweens.add({
+      targets: t,
+      y: state.reducedMotion ? y : y - 11,
+      alpha: 0,
+      duration: state.reducedMotion ? 380 : 560,
+      onComplete: () => t.destroy(),
+    })
+  }
+  hurtFlash() {
+    const o = this.add.rectangle(160, 90, 320, 180, 0x8f2428, 0).setScrollFactor(0).setDepth(190)
+    if (state.reducedMotion) {
+      o.setAlpha(0.1)
+      this.time.delayedCall(110, () => o.destroy())
+      return
+    }
+    o.setAlpha(0.24)
+    this.tweens.add({ targets: o, alpha: 0, duration: 240, onComplete: () => o.destroy() })
+  }
+  parryBurst(x: number, y: number) {
+    const ring = this.add.circle(x, y, 5, 0xffe89a, 0.18).setStrokeStyle(1, 0xffeeaa).setDepth(16)
+    this.tweens.add({
+      targets: ring,
+      scale: state.reducedMotion ? 1.8 : 3.6,
+      alpha: 0,
+      duration: state.reducedMotion ? 120 : 220,
+      onComplete: () => ring.destroy(),
+    })
+    this.floatText(x, y - 22, 'PARRY', '#ffefb6')
+  }
   dust(x: number, y: number) {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < (state.reducedMotion ? 3 : 7); i++) {
       const obj = this.add.rectangle(x, y, 2 + (i % 3), 1, 0xd58b51).setDepth(14)
       this.tweens.add({
         targets: obj,
@@ -456,12 +492,12 @@ export class GameScene extends Phaser.Scene {
     }
   }
   impact(x: number, y: number, heavy: boolean) {
-    this.cameras.main.shake(heavy ? 100 : 65, 0.0025)
-    if (heavy || this.chapter === 3) {
-      this.freeze = heavy ? 60 : 45
+    if (!state.reducedMotion) this.cameras.main.shake(heavy ? 100 : 65, 0.0025)
+    if (!state.reducedMotion && (heavy || this.chapter === 3)) {
+      this.freeze = Math.max(this.freeze, heavy ? 60 : 45)
       this.physics.pause()
     }
-    for (let i = 0; i < (heavy ? 14 : 6); i++) {
+    for (let i = 0; i < (state.reducedMotion ? 2 : heavy ? 14 : 6); i++) {
       const a = Math.random() * 6.28,
         d = 6 + Math.random() * 15
       const o = this.add
@@ -513,11 +549,13 @@ export class GameScene extends Phaser.Scene {
       x = p.x,
       y = p.y - 12
     const ring = this.add.circle(x, y, 9, 0xffc346, 0.19).setStrokeStyle(1, 0xffe89a).setDepth(15)
+    if (!state.reducedMotion && p.body.blocked.down)
+      for (const d of [-1, 1]) this.dust(x + 18 * d, p.y)
     this.tweens.add({
       targets: ring,
-      scale: 7,
+      scale: state.reducedMotion ? 2.5 : 7,
       alpha: 0,
-      duration: 320,
+      duration: state.reducedMotion ? 140 : 320,
       onComplete: () => ring.destroy(),
     })
     for (const gate of this.gates)
@@ -534,9 +572,13 @@ export class GameScene extends Phaser.Scene {
         gate.hint.destroy()
       }
     for (const e of this.foes)
-      if (e.active && e.kind === 'sorcerer' && Math.abs(e.x - x) < 64 && Math.abs(e.y - p.y) < 48) {
+      if (e.active && Math.abs(e.x - x) < 64 && Math.abs(e.y - p.y) < 48) {
+        if (e.kind !== 'sorcerer') {
+          if (e.guarding) e.strain(3)
+          continue
+        }
         e.stun(900)
-        e.damage(this.chapter === 3 ? 3 : 2, e.x > x ? 1 : -1, true)
+        e.damage(e.hp, e.x > x ? 1 : -1, true)
         haptic()
       }
     for (const n of this.snakes)
@@ -556,30 +598,67 @@ export class GameScene extends Phaser.Scene {
       art: this.add.graphics().setDepth(10),
     })
   }
+  arrow(x: number, y: number, tx: number, ty: number) {
+    const dir = tx < x ? -1 : 1
+    this.snakes.push({
+      x,
+      y,
+      dir,
+      arrowSlope: ((ty - y) * dir) / Math.max(20, Math.abs(tx - x)),
+      art: this.add.graphics().setDepth(10),
+    })
+  }
   projectiles(dt: number) {
     const p = this.hero
     this.snakes = this.snakes.filter((n) => {
       if (!n.art.active) return false
-      n.x += n.dir * dt * 0.09
       const g = n.art.clear()
-      for (let i = 0; i < 16; i++) {
-        const u = Math.round(n.x - i * n.dir),
-          v = Math.round(n.y - 5 + 2 * Math.sin(i * 0.54 + this.clock * 0.016))
-        g.fillStyle(n.reflected ? 0xa87330 : n.wave ? 0x6e4c36 : 0x210f2a).fillRect(u, v, 2, 4)
-        g.fillStyle(
-          n.reflected ? 0xffe89a : n.wave ? 0xb18c60 : i === 1 ? 0xffb43c : 0xcd68af,
-        ).fillRect(u, v, 1, 1)
+      if (n.arrowSlope !== undefined) {
+        const dx = n.dir * dt * 0.145
+        n.x += dx
+        n.y += dx * n.arrowSlope
+        g.lineStyle(1, n.reflected ? 0xffee99 : 0xe4ad69).lineBetween(
+          n.x,
+          n.y,
+          n.x - 14 * n.dir,
+          n.y - 14 * n.dir * n.arrowSlope,
+        )
+        g.fillStyle(0xfff0bb).fillTriangle(
+          n.x + 3 * n.dir,
+          n.y,
+          n.x - 2 * n.dir,
+          n.y - 2,
+          n.x - 2 * n.dir,
+          n.y + 2,
+        )
+      } else {
+        n.x += n.dir * dt * 0.09
+        for (let i = 0; i < 16; i++) {
+          const u = Math.round(n.x - i * n.dir),
+            v = Math.round(n.y - 5 + 2 * Math.sin(i * 0.54 + this.clock * 0.016))
+          g.fillStyle(n.reflected ? 0xa87330 : n.wave ? 0x6e4c36 : 0x210f2a).fillRect(u, v, 2, 4)
+          g.fillStyle(
+            n.reflected ? 0xffe89a : n.wave ? 0xb18c60 : i === 1 ? 0xffb43c : 0xcd68af,
+          ).fillRect(u, v, 1, 1)
+        }
       }
       if (n.reflected) {
         const target = this.foes.find(
-          (e) => e.active && Math.abs(n.x - e.x) < 13 && Math.abs(n.y - e.y) < 24,
+          (e) =>
+            e.active &&
+            (e.kind !== 'champion' || e.activeBoss) &&
+            Math.abs(n.x - e.x) < 13 &&
+            Math.abs(n.y - e.y) < 24,
         )
         if (target) {
           target.damage(2, n.dir, true)
           n.art.destroy()
           return false
         }
-      } else if (Math.abs(n.x - p.x) < 7 && Math.abs(n.y - p.y) < 16) {
+      } else if (
+        Math.abs(n.x - p.x) < 7 &&
+        (n.arrowSlope === undefined ? Math.abs(n.y - p.y) < 16 : Math.abs(n.y - p.y + 10) < 11)
+      ) {
         if (p.guard()) {
           n.dir *= -1
           n.reflected = true
@@ -597,8 +676,12 @@ export class GameScene extends Phaser.Scene {
     })
   }
   drawHud() {
-    const boss = this.foes.find((e) => e.active && e.activeBoss)
+    const boss = this.foes.find(
+      (e) => e.active && (e.activeBoss || (e.mini && Math.abs(e.x - this.hero.x) < 160)),
+    )
     if (boss && !this.ended) score('boss')
+    else if (this.approach && !this.ended && (this.chapter === 1 || this.chapter === 3))
+      score(this.chapter)
     this.hud.draw(this.hero, boss)
   }
   update(_: number, delta: number) {
@@ -642,6 +725,8 @@ export class GameScene extends Phaser.Scene {
     this.projectiles(dt)
     if (this.ended) return
     this.story.tick()
+    this.hazards?.tick(dt)
+    if (this.ended) return
     if (this.nile) {
       this.nile.tick(this.clock)
       if (this.nile.busy) return
@@ -664,6 +749,11 @@ export class GameScene extends Phaser.Scene {
       }
     if (this.approach) {
       const route = journeys[this.chapter]
+      const mini = this.foes.find((e) => e.mini && e.active)
+      if (mini && p.x > l.width - 30) {
+        p.setX(l.width - 30)
+        p.setVelocityX(0)
+      }
       this.jumpHint!.setVisible(Math.abs(p.x - this.jumpHint!.x) < 31 && p.body.blocked.down)
       if (!this.shown && p.x > l.width * 0.37) {
         this.caption(route.caption)
@@ -678,10 +768,16 @@ export class GameScene extends Phaser.Scene {
             Math.abs(p.y - l.floors.find((f) => f[0] === x)![1]) < 2
           ) {
             start(this.chapter, x, true)
+            if (this.chapter === 1 || this.chapter === 3) p.restore()
             sound('chime')
           }
         }
-        if (p.x >= l.width - 20 && p.y <= l.exit + 2 && !this.gates.some((g) => g.wall.active)) {
+        if (
+          !mini &&
+          p.x >= l.width - 20 &&
+          p.y <= l.exit + 2 &&
+          !this.gates.some((g) => g.wall.active)
+        ) {
           this.locked = true
           this.physics.pause()
           this.touch?.reset()

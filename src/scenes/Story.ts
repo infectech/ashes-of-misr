@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { cream } from '../config'
 import { journeys } from '../levels/journeys'
 import { roman } from '../levels/levelData'
-import { persist, state } from '../state/GameState'
+import { persist, relics, state } from '../state/GameState'
 import { sound } from '../utils/AudioSynth'
 import type { GameScene } from './GameScene'
 
@@ -59,20 +59,25 @@ export function titleCard(s: GameScene) {
     .setScrollFactor(0)
     .setDepth(180)
     .setAlpha(0)
-  s.tweens.add({
-    targets: card,
-    alpha: 1,
-    duration: 500,
-    hold: 1800,
-    yoyo: true,
-    ease: 'Sine.easeInOut',
-    onComplete: () => {
-      card.destroy()
-      ui.forEach((a) => a.setVisible(true))
-      s.locked = false
-      s.physics.resume()
-    },
-  })
+  const done = () => {
+    card.destroy()
+    ui.forEach((a) => a.setVisible(true))
+    s.locked = false
+    s.physics.resume()
+  }
+  if (state.reducedMotion) {
+    card.setAlpha(1)
+    s.time.delayedCall(2400, done)
+  } else
+    s.tweens.add({
+      targets: card,
+      alpha: 1,
+      duration: 500,
+      hold: 1800,
+      yoyo: true,
+      ease: 'Sine.easeInOut',
+      onComplete: done,
+    })
 }
 
 export function captionBar(s: GameScene, value: string, duration: number) {
@@ -90,11 +95,12 @@ export function captionBar(s: GameScene, value: string, duration: number) {
     .setScrollFactor(0)
     .setDepth(100)
     .setAlpha(0)
+  const hold = Phaser.Math.Clamp(duration, 3500, 4500)
   s.tweens.add({
     targets: bar,
     alpha: 1,
-    duration: 350,
-    hold: Phaser.Math.Clamp(duration, 3500, 4500) - 700,
+    duration: state.reducedMotion ? 1 : 350,
+    hold: state.reducedMotion ? hold - 2 : hold - 700,
     yoyo: true,
   })
   return bar
@@ -116,7 +122,14 @@ export function loreModal(s: Phaser.Scene, chapter: number, index: number, close
       shade,
       s.add.rectangle(160, 90, 270, 146, 0x100f16).setStrokeStyle(1, 0xb2783f),
       s.add.rectangle(160, 90, 263, 139).setFillStyle(0, 0).setStrokeStyle(0.5, 0x755032),
-      serif(s, 160, 33, `Scroll ${index + 1}/3`, 15, brass),
+      serif(
+        s,
+        160,
+        33,
+        `Scroll ${index + 1}/3` + (index === 1 ? `   ·   ${relics[chapter][0]} unlocked` : ''),
+        15,
+        brass,
+      ),
       serif(s, 160, 50, title, 24, '#ffda94'),
       serif(s, 160, 88, body, 17, cream, 239),
       serif(s, 160, 122, `Qur’an  ·  ${source}`, 14, brass),
@@ -182,14 +195,16 @@ export class Story {
         .setAngle(45)
         .setDepth(9)
       const glow = s.add.circle(x, y - 18, 17, 0xffac36, 0.1).setDepth(7)
-      s.tweens.add({
-        targets: glow,
-        scale: 1.35,
-        alpha: 0.45,
-        duration: 1400,
-        repeat: -1,
-        yoyo: true,
-      })
+      if (state.reducedMotion) glow.setScale(1.2).setAlpha(0.3)
+      else
+        s.tweens.add({
+          targets: glow,
+          scale: 1.35,
+          alpha: 0.45,
+          duration: 1400,
+          repeat: -1,
+          yoyo: true,
+        })
       const hint = pill(s, x, y - 42, s.touch ? 'Tap to read' : '[E] Read')
       const zone = s.add
         .zone(x, y - 24, 48, 54)

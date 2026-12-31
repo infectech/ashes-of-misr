@@ -90,6 +90,7 @@ export class Nile {
   alarms = 0
   covered = false
   nextShot = 0
+  private exposedSince?: number
   nextLap = 0
   target?: { x: number; y: number; at: number }
   private reeds: number[]
@@ -175,7 +176,7 @@ export class Nile {
     sound('splash')
     this.target = undefined
     s.touch?.reset()
-    for (let j = 0; j < 22; j++) {
+    for (let j = 0; j < (state.reducedMotion ? 7 : 22); j++) {
       const o = s.add.rectangle(p.x, p.y, 1, 2, j % 3 ? 0x8eb0b4 : 0xeadab7).setDepth(19)
       s.tweens.add({
         targets: o,
@@ -206,18 +207,21 @@ export class Nile {
     s.hud.health.setVisible(false)
     s.hud.pause.setVisible(false)
     s.touch?.buttons.forEach((b) => b.setVisible(false))
-    s.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 3400,
-      ease: 'Sine.easeInOut',
-      onUpdate: (tw) => {
-        const v = tw.getValue() ?? 0,
-          k = 1 + v * 0.23
-        cam.setZoom(k * 2).setScroll(from + (1348 - from) * v, 12 * v)
-        caption.setScale(1 / k)
-      },
-    })
+    if (state.reducedMotion) {
+      cam.setScroll(1348, 12)
+    } else
+      s.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: 3400,
+        ease: 'Sine.easeInOut',
+        onUpdate: (tw) => {
+          const v = tw.getValue() ?? 0,
+            k = 1 + v * 0.23
+          cam.setZoom(k * 2).setScroll(from + (1348 - from) * v, 12 * v)
+          caption.setScale(1 / k)
+        },
+      })
     s.time.delayedCall(4250, () => {
       this.busy = false
       s.win()
@@ -287,13 +291,17 @@ export class Nile {
       if (!seen || x < 400 || x >= 1350) continue
       this.covered = true
       if (!this.hidden && !behind && t > this.nextShot && p.invuln <= 0) {
+        this.exposedSince ??= t
+        if (state.equipped.includes(0) && t - this.exposedSince < 260) continue
         this.alarms++
         lamp.alarmUntil = t + 570
-        this.nextShot = t + 1800
+        this.nextShot = t + (state.equipped.includes(0) ? 2450 : 1800)
         this.target = { x, y, at: t + 660 }
         sound('alarm')
       }
     }
+    if (!this.covered || this.hidden || behind || t <= this.nextShot || p.invuln > 0)
+      this.exposedSince = undefined
     const aim = this.target
     if (!aim) return
     const remaining = aim.at - t

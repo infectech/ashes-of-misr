@@ -155,24 +155,25 @@ export class Tuwa {
     s.shown = 3
     s.caption(valley.captions[2][1], 4500)
     sound('pulse')
-    s.cameras.main.flash(1100, 232, 168, 72, false)
+    if (!state.reducedMotion) s.cameras.main.flash(1100, 232, 168, 72, false)
     s.touch?.buttons.get('KeyL')?.setVisible(true)
-    s.tweens.add({
-      targets: s.hud.health,
-      alpha: 0.45,
-      duration: 240,
-      yoyo: true,
-      repeat: 4,
-    })
+    if (!state.reducedMotion)
+      s.tweens.add({
+        targets: s.hud.health,
+        alpha: 0.45,
+        duration: 240,
+        yoyo: true,
+        repeat: 4,
+      })
     const ring = s.add
       .circle(s.hero.x, s.hero.y - 12, 5, 0xe8a848, 0.25)
       .setStrokeStyle(1, 0xfff1d0)
       .setDepth(16)
     s.tweens.add({
       targets: ring,
-      scale: 28,
+      scale: state.reducedMotion ? 4 : 28,
       alpha: 0,
-      duration: 1800,
+      duration: state.reducedMotion ? 300 : 1800,
       onComplete: () => ring.destroy(),
     })
     this.hint.setVisible(false)
@@ -253,7 +254,9 @@ export class Tuwa {
       }
       const standing = on && p.x >= x && p.x < x + w && Math.abs(p.y - y) < 3
       ledge.held = standing ? ledge.held + dt : 0
-      obj.setAngle(standing ? Math.sin(t / 40) * Math.min(3, ledge.held / 120) : 0)
+      obj.setAngle(
+        standing && !state.reducedMotion ? Math.sin(t / 40) * Math.min(3, ledge.held / 120) : 0,
+      )
       if (standing && Math.floor((ledge.held - dt) / 100) !== Math.floor(ledge.held / 100)) {
         const gravel = s.add.rectangle(p.x, y + 9, 1, 2, 0x7d8796).setDepth(6)
         s.tweens.add({
@@ -296,7 +299,7 @@ export class Tuwa {
       (1 - Phaser.Math.SmoothStep(700 - p.y, 420, 540)) * (0.8 + Math.sin(t / 130) * 0.15),
     )
     const g = this.weather.clear()
-    for (let i = 0; i < (32 + this.gust * 55) * (1 - calm); i++) {
+    for (let i = 0; i < (32 + this.gust * 55) * (1 - calm) * (state.reducedMotion ? 0.4 : 1); i++) {
       const x = (i * 113 - t * (0.035 + this.gust * 0.13)) % 360,
         y = (i * 43 + t * 0.055) % 190
       g.lineStyle(0.5, 0xb5c7df, 0.2 + (i % 3) * 0.1).lineBetween(

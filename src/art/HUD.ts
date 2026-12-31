@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { state } from '../state/GameState'
+import { state, rules } from '../state/GameState'
 import { Pixels } from './Pixels'
 import { image, jewel, circle, bronze, frame, type } from './Finish'
 import { ink, cream, gold } from '../config'
@@ -10,16 +10,17 @@ function status(hp: number, charges: number, lit: boolean) {
   const p = new Pixels(176, 52)
   frame(p, 20, 10, 143, 18)
   p.rect(32, 15, 125, 8, '#391b21')
+  const segment = 120 / rules().hp
   for (let i = 0; i < hp; i++)
     for (let j = 0; j < 8; j++)
       p.rect(
-        36 + i * 20,
+        36 + i * segment,
         15 + j,
-        19,
+        segment - 1,
         1,
         ['#af754b', '#fff4cb', '#fff7df', '#ecdcb3', '#dfca9e', '#d5b78f', '#bb8c61', '#89553d'][j],
       )
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < rules().charges; i++) {
     const x = 39 + i * 24
     p.poly([x, 29, x + 24, 29, x + 19, 37, x + 4, 37], bronze[2])
     p.poly([x + 2, 30, x + 22, 30, x + 18, 36, x + 5, 36], ink)
@@ -52,9 +53,21 @@ function status(hp: number, charges: number, lit: boolean) {
   jewel(p, 23, 44, 5)
   return p
 }
-function bossBar(hp: number, max: number) {
+function bossBar(boss: Enemy) {
+  const { hp, maxHp: max } = boss
   const p = new Pixels(272, 48)
-  const name = type('Royal Champion', 16, 2, cream, gold, true)
+  const name = type(
+    boss.kind === 'warden'
+      ? 'Ravine Warden'
+      : boss.kind === 'marshal'
+        ? 'Iron Marshal'
+        : `Royal Champion ${['I', 'II', 'III'][boss.stage - 1]}`,
+    16,
+    2,
+    cream,
+    gold,
+    true,
+  )
   p.paint(name, (272 - name.w) / 2, 0)
   frame(p, 17, 20, 238, 13)
   for (let i = 0; i < 6; i++)
@@ -149,13 +162,16 @@ export class HUD {
   }
   draw(p: Player, boss?: Enemy) {
     const lit = this.s.chapter >= 2 && state.staffUnlocked && p.relic <= 0,
-      key = ['relic', lit, p.hp, p.charges].join('-')
+      key = ['relic', state.difficulty, lit, p.hp, p.charges].join('-')
     if (!this.s.textures.exists(key)) status(p.hp, p.charges, lit).save(this.s, key)
     this.health.setTexture(key)
+    this.health.setAlpha(
+      p.hp === 1 ? (state.reducedMotion ? 0.84 : 0.72 + 0.28 * Math.sin(this.s.clock / 120)) : 1,
+    )
     this.boss.setVisible(!!boss)
     if (boss) {
-      const k = 'champion-bar-' + boss.hp
-      if (!this.s.textures.exists(k)) bossBar(boss.hp, boss.maxHp).save(this.s, k)
+      const k = [boss.kind, 'bar', boss.maxHp, boss.hp].join('-')
+      if (!this.s.textures.exists(k)) bossBar(boss).save(this.s, k)
       this.boss.setTexture(k)
     }
   }

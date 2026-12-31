@@ -4,7 +4,7 @@ import { sea } from '../levels/levelData'
 import { SeaArt } from '../art/Sea'
 import { label } from '../art/Font'
 import { pill } from './Story'
-import { start, state, finish } from '../state/GameState'
+import { start, state, finish, rules } from '../state/GameState'
 import { sound, score, mountain } from '../utils/AudioSynth'
 import { haptic } from './Court'
 
@@ -87,13 +87,13 @@ export class Sea {
   hit() {
     const p = this.s.hero
     if (this.hitCooldown > 0 || p.mode === 'Dash' || this.busy) return
-    this.stumble = 360
+    this.stumble = state.equipped.includes(4) ? 180 : 360
     this.hitCooldown = 900
     this.chase += 17
     p.invuln = 450
     haptic()
     sound('hurt')
-    this.s.cameras.main.shake(100, 0.002)
+    if (!state.reducedMotion) this.s.cameras.main.shake(100, 0.002)
   }
   pulse() {
     const p = this.s.hero
@@ -160,22 +160,26 @@ export class Sea {
     this.prompt.setVisible(false)
     score(null)
     mountain(null)
-    s.cameras.main.flash(160, 220, 232, 240, false)
+    if (!state.reducedMotion) s.cameras.main.flash(160, 220, 232, 240, false)
     haptic()
     // A short held frame precedes the visible collapse; no victory fanfare.
     s.time.delayedCall(210, () => {
       sound('seaCrash')
-      s.cameras.main.shake(1300, 0.008)
-      s.tweens.add({
-        targets: this,
-        collapse: 1,
-        duration: 1700,
-        ease: 'Cubic.easeIn',
-      })
+      if (state.reducedMotion) this.collapse = 1
+      else {
+        s.cameras.main.shake(1300, 0.008)
+        s.tweens.add({
+          targets: this,
+          collapse: 1,
+          duration: 1700,
+          ease: 'Cubic.easeIn',
+        })
+      }
     })
     s.time.delayedCall(2100, () => {
       this.phase = 'dawn'
-      s.tweens.add({ targets: this, dawn: 1, duration: 1900 })
+      if (state.reducedMotion) this.dawn = 1
+      else s.tweens.add({ targets: this, dawn: 1, duration: 1900 })
       s.caption(s.level.captions[2][1], 5500)
       this.captionsSeen.add(2)
       s.shown = 3
@@ -215,7 +219,7 @@ export class Sea {
         if (x > state.checkpoint && p.x >= x + 5 && p.body.blocked.down) {
           start(4, x)
           this.chase = Math.min(this.chase, p.x - 175)
-          p.charges = 3
+          p.charges = rules().charges
           sound('chime')
         }
       const index = p.x >= 1250 ? 1 : 0
@@ -235,7 +239,7 @@ export class Sea {
       if (p.x > 1250 && p.x < 2000 && t - this.shock > 4200) {
         this.shock = t
         this.wave = { x: p.x - 130, y: p.y }
-        s.cameras.main.flash(100, 122, 162, 188, false)
+        if (!state.reducedMotion) s.cameras.main.flash(100, 122, 162, 188, false)
         sound('thunder', 0.4)
       }
       if (this.wave) {

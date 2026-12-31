@@ -168,7 +168,7 @@ try {
   // Observe all boss attacks through their state machine, including landing dust waves.
   const seen = new Set()
   for (let i = 0; i < 3; i++) {
-    await place(1855)
+    await place(i === 1 ? 1810 : 1855)
     await page.evaluate((i) => {
       const s = window.game.scene.getScene('game'),
         e = s.foes.find((e) => e.kind === 'champion')
@@ -176,9 +176,10 @@ try {
       e.phase = 'patrol'
       e.attackIndex = i
       e.timer = 0
-      e.hp = i === 2 ? 15 : 36
+      e.hp = [e.maxHp, Math.floor(e.maxHp / 2), Math.floor(e.maxHp / 4)][i]
     }, i)
     await wait(100)
+    assert.equal(await scene(() => window.game.scene.getScene('game').foes.at(-1).stage), i + 1)
     seen.add(
       await scene(
         () => window.game.scene.getScene('game').foes.find((e) => e.kind === 'champion').attackKind,
